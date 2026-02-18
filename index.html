@@ -60,6 +60,7 @@
       justify-content: center;
       overflow: hidden;
       position: relative;
+      user-select: none;
     }
 
     /* Noise texture overlay */
@@ -305,7 +306,6 @@
 
       let W, H;
       let mx = null, my = null;
-      let prevMx = null, prevMy = null;
       let mouseSpeed = 0;
       let mouseDown = false;
       let time = 0;
@@ -329,7 +329,6 @@
           const dy = e.clientY - my;
           mouseSpeed = Math.sqrt(dx * dx + dy * dy);
         }
-        prevMx = mx; prevMy = my;
         mx = e.clientX; my = e.clientY;
       });
       window.addEventListener("touchmove", e => {
@@ -338,7 +337,6 @@
           const dx = tx - mx, dy = ty - my;
           mouseSpeed = Math.sqrt(dx * dx + dy * dy);
         }
-        prevMx = mx; prevMy = my;
         mx = tx; my = ty;
       }, { passive: true });
       window.addEventListener("mouseleave", () => { mx = null; my = null; mouseSpeed = 0; mouseDown = false; });
@@ -355,10 +353,8 @@
 
       const fsSource = `
         precision mediump float;
-        uniform vec2 u_resolution;
         uniform float u_time;
         uniform vec3 u_blobs[9];
-        uniform float u_pulse[9];
 
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -444,30 +440,22 @@
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
       // Uniform locations
-      const uRes = gl.getUniformLocation(prog, "u_resolution");
       const uTime = gl.getUniformLocation(prog, "u_time");
       const uBlobs = [];
-      const uPulse = [];
       for (let i = 0; i < 9; i++) {
         uBlobs.push(gl.getUniformLocation(prog, `u_blobs[${i}]`));
-        uPulse.push(gl.getUniformLocation(prog, `u_pulse[${i}]`));
       }
 
       // --- Blob physics: 3 large + 5 medium = 8 blobs ---
       function makeBlob(rMin, rMax) {
         return {
-          x: Math.random() * window.innerWidth,
-          y: Math.random() * window.innerHeight,
+          x: 0, y: 0, vx: 0, vy: 0,
           r: rMin + Math.random() * (rMax - rMin),
-          vx: (Math.random() - 0.5) * 0.15,
-          vy: (Math.random() - 0.5) * 0.15,
           phaseX: Math.random() * Math.PI * 2,
           phaseY: Math.random() * Math.PI * 2,
           freqX: 0.00015 + Math.random() * 0.00025,
           freqY: 0.00015 + Math.random() * 0.00025,
           buoyancy: (Math.random() - 0.5) * 0.002,
-          pulsePhase: Math.random() * Math.PI * 2,
-          pulseFreq: 0.004 + Math.random() * 0.006,
         };
       }
       const blobs = [
@@ -483,9 +471,16 @@
           const dist = 80 + Math.random() * 60;
           blobs[i].x = cx + Math.cos(angle) * dist;
           blobs[i].y = cy + Math.sin(angle) * dist;
-          blobs[i].vx = 0;
-          blobs[i].vy = 0;
         }
+      }
+
+      const hintEl = document.getElementById("bubble-hint");
+      let hintTimer = 0;
+      function showHint(text) {
+        clearTimeout(hintTimer);
+        hintEl.textContent = text;
+        hintEl.classList.add("visible");
+        hintTimer = setTimeout(() => hintEl.classList.remove("visible"), 4000);
       }
 
       function update() {
@@ -512,11 +507,7 @@
               b.vx = Math.cos(angle) * speed;
               b.vy = Math.sin(angle) * speed;
             }
-            // Show hint
-            const hint = document.getElementById("bubble-hint");
-            hint.textContent = "oh no! you popped my bubble";
-            hint.classList.add("visible");
-            setTimeout(() => hint.classList.remove("visible"), 4000);
+            showHint("oh no! you popped my bubble");
           }
         }
 
@@ -532,10 +523,7 @@
           }
           if (allClose) {
             hasReassembled = true;
-            const hint = document.getElementById("bubble-hint");
-            hint.textContent = "aw, you put it back :)";
-            hint.classList.add("visible");
-            setTimeout(() => hint.classList.remove("visible"), 4000);
+            showHint("aw, you put it back :)");
           }
         }
 
@@ -597,10 +585,10 @@
                 b.vy -= (dy / dist) * force;
               }
             } else if (dist < 600) {
-              const speedMult = 1.0 + mouseSpeed * 0.15;
+              const speedMult = 1.0 + mouseSpeed * 0.08;
               const invSq = 1.0 / (dist * dist);
               const taper = 1.0 - dist / 600;
-              const force = invSq * 7000 * speedMult * taper;
+              const force = invSq * 3500 * speedMult * taper;
               b.vx += (dx / dist) * force;
               b.vy += (dy / dist) * force;
             }
@@ -634,9 +622,9 @@
 
           // clamp speed
           const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-          if (speed > 5) {
-            b.vx = (b.vx / speed) * 5;
-            b.vy = (b.vy / speed) * 5;
+          if (speed > 3.5) {
+            b.vx = (b.vx / speed) * 3.5;
+            b.vy = (b.vy / speed) * 3.5;
           }
 
           b.x += b.vx;
@@ -649,14 +637,11 @@
       }
 
       function draw() {
-        gl.uniform2f(uRes, W, H);
         gl.uniform1f(uTime, time * 0.01);
 
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < blobs.length; i++) {
           const b = blobs[i];
           gl.uniform3f(uBlobs[i], b.x, H - b.y, b.r);
-          const pulse = 0.85 + 0.15 * Math.sin(time * b.pulseFreq + b.pulsePhase);
-          gl.uniform1f(uPulse[i], pulse);
         }
 
         // Mouse cursor metaball (index 8) — spring-animated radius
@@ -665,7 +650,6 @@
         } else {
           gl.uniform3f(uBlobs[8], 0.0, 0.0, 0.0);
         }
-        gl.uniform1f(uPulse[8], 1.0);
 
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
