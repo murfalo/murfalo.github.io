@@ -200,3 +200,29 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
 		}
 	};
 }
+
+// Phones can drop the WebGL context (GPU reset, memory pressure). Ask for it back, then call restore.
+export function keepContext(canvas: HTMLCanvasElement, restore: () => void, signal: AbortSignal) {
+	canvas.addEventListener('webglcontextlost', (e) => e.preventDefault(), { signal });
+	canvas.addEventListener('webglcontextrestored', restore, { signal });
+}
+
+/**
+ * A Svelte attachment: the lamp backdrop with no wax, for the pages with text to read. It draws one still frame,
+ * and draws it again on a resize. It is in this file so that those pages do not load the physics.
+ */
+export function backdrop(canvas: HTMLCanvasElement) {
+	const first = createRenderer(canvas);
+	if (!first) return;
+	let renderer = first;
+	const draw = () => {
+		renderer.resize(innerWidth, innerHeight, 1);
+		renderer.draw(0, () => {});
+	};
+	draw();
+	const listeners = new AbortController();
+	const { signal } = listeners;
+	addEventListener('resize', draw, { signal });
+	keepContext(canvas, () => ((renderer = createRenderer(canvas) ?? renderer), draw()), signal);
+	return () => listeners.abort();
+}

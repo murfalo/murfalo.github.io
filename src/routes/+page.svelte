@@ -1,39 +1,40 @@
 <script lang="ts">
 	import { lavaLamp } from '../lib/lava';
-	import { media, socials } from '../lib/links';
+	import { blog, media, socials } from '../lib/links';
 	import Typewriter from '../lib/Typewriter.svelte';
 
-	const words = [
-		'Debbie Marks impression',
-		'domain expansion',
-		'search history',
-		'equivalent exchange',
-		'Terraria mods',
-		'spaghetti code',
-		'Boston accent',
-		'final form',
-		'stone world',
-		'lore',
-		'Gear 5',
-		'Hunter license',
-		'isekai arc',
-		'evolutionary couplings',
-		'MSAs',
-		'crystal structures',
-		'commits',
-		'unread papers',
-		'snobby reviews',
-		'cool stuff',
-		'socials',
-		'sludge',
-		'AI slop',
-		'drip'
-	];
+	// The typewriter phrases, by the part of the activity page that each one opens. all is the full list.
+	const phrases = {
+		all: ['search history', 'cool stuff', 'sludge', 'AI slop', 'drip'],
+		blog: ['Boston accent', 'lore'],
+		github: ['Terraria mods', 'spaghetti code', 'commits'],
+		'google-scholar': ['Debbie Marks impression', 'evolutionary couplings', 'MSAs', 'unread papers'],
+		pdb: ['crystal structures'],
+		myanimelist: [
+			'domain expansion',
+			'equivalent exchange',
+			'final form',
+			'stone world',
+			'Gear 5',
+			'Hunter license',
+			'isekai arc'
+		],
+		letterboxd: ['snobby reviews'],
+		bluesky: ['socials']
+	};
+	const links = Object.fromEntries(
+		Object.entries(phrases).flatMap(([part, list]) =>
+			list.map((phrase) => [phrase, part === 'all' ? '/activity/' : `/activity/#${part}`])
+		)
+	);
 
-	const navs = [
+	// When there is a post, the pencil icon in the bottom row opens the activity page with the posts chosen
+	let { data } = $props();
+
+	const navs = $derived([
 		{ label: 'Social links', links: socials },
-		{ label: 'Media links', links: media }
-	];
+		{ label: 'Media links', links: data.blog ? [...media, blog] : media }
+	]);
 
 	// Link hover hint at the bottom of the screen. A hint that is still showing fades out before the next one fades in.
 	const HINT_FADE_MS = 250;
@@ -71,7 +72,7 @@
 		draggable="false"
 	/>
 	<h1>murfalo</h1>
-	<p class="bio">check out my <Typewriter {words} /></p>
+	<p class="bio">check out my <Typewriter {links} /></p>
 
 	{#each navs as nav (nav.label)}
 		<nav aria-label={nav.label}>
@@ -96,44 +97,16 @@
 <p class="hint" class:visible={hintVisible} bind:this={hintEl}>{hint}</p>
 
 <style>
-	:global {
-		*,
-		*::before,
-		*::after {
-			margin: 0;
-			padding: 0;
-			box-sizing: border-box;
-		}
-
-		:root {
-			--color-bg: #0e0c14;
-			--color-text: #e4e4e7;
-			--color-muted: #a1a1aa;
-			--color-primary: hsl(258deg 90% 66%);
-			--color-primary-glow: hsl(258deg 90% 66% / 0.4);
-			--color-neon: hsl(275deg 100% 70% / 0.8);
-			--color-neon-deep: hsl(268deg 68% 53%);
-			--color-pink: hsl(325deg 85% 72%);
-			--color-indigo: hsl(235deg 85% 72%);
-		}
-
-		::selection {
-			background: var(--color-primary-glow);
-			color: var(--color-text);
-		}
-
-		body {
-			font-family: system-ui, sans-serif;
-			background: var(--color-bg);
-			color: var(--color-text);
-			min-height: 100dvh;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			overflow: hidden;
-			user-select: none;
-			touch-action: none;
-		}
+	/* This page is one fixed screen. SvelteKit keeps the CSS of a page after the user goes to a different page,
+	   so :has() limits these rules to the time that the lamp is on the screen. */
+	:global(body:has(.lava)) {
+		min-height: 100dvh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+		user-select: none;
+		touch-action: none;
 	}
 
 	.lava {

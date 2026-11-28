@@ -2,7 +2,7 @@
 // The canvas renders at CSS resolution and CSS scales it up with nearest-neighbor. The backdrop pattern is on
 // whole CSS px, so only the neon rim loses detail, and a frame costs about 3.6× less GPU time than at 2×.
 // Debug: ?fps shows a frame-time readout, ?scale=N sets the canvas px per CSS px (2 = full resolution on Retina).
-import { createRenderer } from './gl';
+import { createRenderer, keepContext } from './gl';
 import { LavaSim } from './sim';
 
 const STEP = 1000 / 60; // physics tick in ms
@@ -25,16 +25,7 @@ export function lavaLamp(canvas: HTMLCanvasElement) {
 
 	const listeners = new AbortController();
 	const { signal } = listeners;
-	// Phones can drop the WebGL context (GPU reset, memory pressure). Ask for it back, then rebuild the renderer.
-	canvas.addEventListener('webglcontextlost', (e) => e.preventDefault(), { signal });
-	canvas.addEventListener(
-		'webglcontextrestored',
-		() => {
-			renderer = createRenderer(canvas) ?? renderer;
-			resize();
-		},
-		{ signal }
-	);
+	keepContext(canvas, () => ((renderer = createRenderer(canvas) ?? renderer), resize()), signal);
 
 	// Input: pointer events cover mouse, touch and pen
 	addEventListener('resize', resize, { signal });

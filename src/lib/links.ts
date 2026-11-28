@@ -8,6 +8,7 @@ export interface Link {
 	href: string;
 	icon: string; // SVG markup inside a 0 0 24 24 viewBox
 	me?: boolean; // rel="me" profile link
+	feed?: string; // the public feed of the account: the blog page lists its newest entries
 	attach?: Attachment<HTMLAnchorElement>;
 }
 
@@ -34,13 +35,16 @@ const revealOnPress =
 		return () => offs.forEach((off) => off());
 	};
 
+// My Google Scholar profile. The blog page lists the papers on it.
+export const SCHOLAR = 'https://scholar.google.com/citations?user=zC_z7igAAAAJ';
+
 // PDB entries credited to me as author, or as co-author with Aoki on the primary citation
 const term = (attribute: string, value: string) => ({
 	type: 'terminal',
 	service: 'text',
 	parameters: { attribute, operator: 'exact_match', value }
 });
-const pdbQuery = {
+export const pdbQuery = {
 	type: 'group',
 	logical_operator: 'or',
 	nodes: [
@@ -59,6 +63,17 @@ const pdbSearch =
 	'https://www.rcsb.org/search?request=' +
 	encodeURIComponent(JSON.stringify({ query: pdbQuery, return_type: 'entry' }));
 
+// My Bluesky account. It has no icon on the landing page. The blog reads the replies to a post from the Bluesky post
+// that shares it, the blog page lists what I post there, and the feed claims the account.
+export const bluesky: Link = {
+	label: 'Bluesky',
+	hint: 'follow me on Bluesky',
+	href: 'https://bsky.app/profile/murfalo.bsky.social',
+	me: true,
+	feed: 'https://bsky.app/profile/murfalo.bsky.social/rss',
+	icon: '<path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/>'
+};
+
 export const socials: Link[] = [
 	{
 		label: 'Email',
@@ -72,13 +87,14 @@ export const socials: Link[] = [
 		hint: 'explore my GitHub',
 		href: 'https://github.com/murfalo',
 		me: true,
+		feed: 'https://github.com/murfalo.atom',
 		icon: '<path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.866-.013-1.7-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.337-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/>'
 	},
 	{
 		label: 'Google Scholar',
 		hint: 'read my research',
 		href: 'https://scholar.google.com',
-		attach: revealOnPress('https://scholar.google.com/citations?user=zC_z7igAAAAJ'),
+		attach: revealOnPress(SCHOLAR),
 		icon: '<path d="M12 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm0-2a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/><path d="m21.5 10-9.5-8-9.5 8h5.5v4h2v-4z"/>'
 	},
 	{
@@ -117,6 +133,7 @@ export const media: Link[] = [
 		hint: 'お前はもう見ている',
 		href: 'https://myanimelist.net/profile/murfalo',
 		me: true,
+		feed: 'https://myanimelist.net/rss.php?type=rw&u=murfalo',
 		icon: '<path d="M14.921 6.479c-.82 0-3.683 0-4.947 3.156-.662 1.652-.986 4.812.876 7.886l1.934-1.41s-.767-1.095-1.083-3.191h2.897l.022 3.19h2.604V8.835h-2.581v2.043l-2.46-.023s.413-2.408 2.877-2.336h2.454l-.572-2.04ZM0 6.528v9.624h2.348v-5.84l2.031 2.664 2.047-2.652v5.828h2.336V6.528H6.437L4.368 9.474 2.31 6.528Zm18.447.022v9.583h5.022L24 14.09h-3.232V6.55Z"/>'
 	},
 	{
@@ -131,6 +148,7 @@ export const media: Link[] = [
 		hint: "what I'm watching",
 		href: 'https://letterboxd.com/murfalo',
 		me: true,
+		feed: 'https://letterboxd.com/murfalo/rss/',
 		icon: '<path d="M8.224 14.352a4.447 4.447 0 0 1-3.775 2.092C1.992 16.444 0 14.454 0 12s1.992-4.444 4.45-4.444c1.592 0 2.988.836 3.774 2.092-.427.682-.673 1.488-.673 2.352s.246 1.67.673 2.352zM15.101 12c0-.864.247-1.67.674-2.352-.786-1.256-2.183-2.092-3.775-2.092s-2.989.836-3.775 2.092c.427.682.674 1.488.674 2.352s-.247 1.67-.674 2.352c.786 1.256 2.183 2.092 3.775 2.092s2.989-.836 3.775-2.092A4.42 4.42 0 0 1 15.1 12zm4.45-4.444a4.447 4.447 0 0 0-3.775 2.092c.427.682.673 1.488.673 2.352s-.246 1.67-.673 2.352a4.447 4.447 0 0 0 3.775 2.092C22.008 16.444 24 14.454 24 12s-1.992-4.444-4.45-4.444z"/>'
 	},
 	{
@@ -141,3 +159,11 @@ export const media: Link[] = [
 		icon: '<path d="M18.1722.6246a.6788.6788 0 0 0-.1314.0252L14.095 1.818c-.3504.1039-.545.4673-.4413.8178l5.1137 17.3544c.104.3505.4673.5452.8178.4414l3.9455-1.1553c.3504-.1038.5451-.4673.4413-.8178L18.8584 1.0911a.6522.6522 0 0 0-.6862-.4665zM.662 1.0522c-.3634 0-.6619.2986-.6619.662v18.0944c0 .3634.2985.6619.662.6619h4.1143c.3634 0 .6619-.2985.6619-.662V1.7143c0-.3634-.2985-.662-.6619-.662zm6.9438 0c-.3634 0-.662.2986-.662.662v18.0944c0 .3634.2986.6619.662.6619H11.72c.3634 0 .649-.2985.662-.662V1.7143c0-.3634-.2986-.662-.662-.662zM.3634 21.431c-.1947 0-.3634.1558-.3634.3634v1.2202c0 .1948.1558.3635.3634.3635h23.2712c.1947 0 .3635-.1558.3635-.3635v-1.2202c0-.1947-.1557-.3634-.3635-.3634z"/>'
 	}
 ];
+
+// The landing page adds this link to the bottom row when the blog has a post
+export const blog: Link = {
+	label: 'Blog',
+	hint: "what I'm writing",
+	href: '/activity/#blog',
+	icon: '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>'
+};

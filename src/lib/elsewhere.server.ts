@@ -1,0 +1,125 @@
+// What I post on other sites: the newest entries of the accounts in links.ts that have a public feed, the papers
+// on my Google Scholar profile, and my structures in the PDB. The site reads them when it builds (and in
+// `vp dev`), so a new build brings in the new entries.
+import { bluesky, media, pdbQuery, SCHOLAR, socials, type Link } from './links';
+import { snapshot } from './snapshot';
+
+export interface Entry {
+	source: string; // the name of the account, for example "GitHub"
+	title: string;
+	text: string; // plain text
+	url: string;
+	date: string; // ISO 8601. Only the year or the year and month (2026-09) when that is all that the site gives; empty for none.
+}
+
+const PER_SOURCE = 30;
+const TIMEOUT_MS = 8000;
+const FRESH_MS = 10 * 60 * 1000; // `vp dev` reads the feeds again after this time
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+// The text of an XML or HTML fragment: no CDATA marks, no tags, entities as characters
+function plain(markup = '') {
+	const text = markup
+		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec, hex, name) =>
+			dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : (ENTITIES[name] ?? all)
+		);
+	return text.replace(/\s+/g, ' ').trim();
+}
+
+// The content of the first <name> element. This reads the few fields that the page needs from RSS and Atom
+// feeds that a machine wrote; it is not a general XML parser.
+const field = (xml: string, name: string) => new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)?.[1];
+
+async function read(link: Link): Promise<Entry[]> {
+	try {
+		const response = await fetch(link.feed!, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const xml = await response.text();
+		const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) ?? [];
+		return blocks.slice(0, PER_SOURCE).flatMap((block) => {
+			// RSS has the link as text. Atom has it in an href.
+			const url = plain(field(block, 'link')) || plain(/<link\s[^>]*href="([^"]*)"/.exec(block)?.[1]);
+			const date = Date.parse(plain(field(block, 'pubDate') ?? field(block, 'published') ?? field(block, 'updated')));
+			if (!/^https?:\/\//.test(url) || Number.isNaN(date)) return [];
+			const title = plain(plain(field(block, 'title')));
+			const text = plain(plain(field(block, 'description') ?? field(block, 'summary')));
+			return [{ source: link.label, title, text, url, date: new Date(date).toISOString() }];
+		});
+	} catch (error) {
+		// The page builds without this account, and the build log says why
+		console.warn(`Could not read ${link.feed}: ${error}`);
+		return [];
+	}
+}
+
+// Google Scholar has no feed, so this reads the table of papers on the profile page. A paper has only a year.
+async function scholar(): Promise<Entry[]> {
+	try {
+		const response = await fetch(`${SCHOLAR}&hl=en&sortby=pubdate&pagesize=100`, {
+			signal: AbortSignal.timeout(TIMEOUT_MS)
+		});
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const rows = (await response.text()).match(/<tr class="gsc_a_tr">[\s\S]*?<\/tr>/g) ?? [];
+		return rows.flatMap((row) => {
+			const paper = /<a href="([^"]+)" class="gsc_a_at">([\s\S]*?)<\/a>/.exec(row);
+			const year = /class="gsc_a_h[^"]*">(\d{4})</.exec(row)?.[1];
+			if (!paper || !year) return [];
+			// The two grey lines under the title: the authors, then the journal
+			const journal = plain(row.match(/<div class="gs_gray">[\s\S]*?<\/div>/g)?.[1]).replace(/ ,/g, ',');
+			const url = new URL(plain(paper[1]), SCHOLAR).href;
+			return [{ source: 'Google Scholar', title: plain(paper[2]), text: journal, url, date: year }];
+		});
+	} catch (error) {
+		console.warn(`Could not read ${SCHOLAR}: ${error}`);
+		return [];
+	}
+}
+
+// The PDB has no feed, but its search service is open: this asks for the same structures as the PDB link on the
+// landing page, then for the title and the release date of each one.
+async function pdb(): Promise<Entry[]> {
+	const get = async (url: string) => {
+		const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		return response.json();
+	};
+	try {
+		const search = { query: pdbQuery, return_type: 'entry', request_options: { paginate: { start: 0, rows: 100 } } };
+		const found = await get(
+			`https://search.rcsb.org/rcsbsearch/v2/query?json=${encodeURIComponent(JSON.stringify(search))}`
+		);
+		const ids: string[] = found.result_set.map((result: { identifier: string }) => result.identifier);
+		const fields = `{entries(entry_ids:${JSON.stringify(ids)}){rcsb_id struct{title} rcsb_accession_info{initial_release_date}}}`;
+		const { data } = await get(`https://data.rcsb.org/graphql?query=${encodeURIComponent(fields)}`);
+		type Structure = {
+			rcsb_id: string;
+			struct: { title: string };
+			rcsb_accession_info: { initial_release_date: string };
+		};
+		return data.entries.map((entry: Structure) => ({
+			source: 'PDB',
+			title: entry.struct.title,
+			text: `PDB ${entry.rcsb_id}`,
+			url: `https://www.rcsb.org/structure/${entry.rcsb_id}`,
+			date: entry.rcsb_accession_info.initial_release_date
+		}));
+	} catch (error) {
+		console.warn(`Could not read the PDB: ${error}`);
+		return [];
+	}
+}
+
+let cache: { at: number; entries: Promise<Entry[]> } | undefined;
+
+/** The newest entries of all the accounts that have a feed. An account that cannot be read gives none. */
+export function elsewhere() {
+	if (!cache || Date.now() - cache.at > FRESH_MS) {
+		const sources = [...socials, ...media, bluesky].filter((link) => link.feed);
+		const lists = Promise.all([...sources.map(read), scholar(), pdb()]);
+		cache = { at: Date.now(), entries: lists.then((all) => [...all.flat(), ...snapshot]) };
+	}
+	return cache.entries;
+}
