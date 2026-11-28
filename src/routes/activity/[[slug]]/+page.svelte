@@ -88,7 +88,7 @@
 			<h1>{data.post.title}</h1>
 			<time datetime={data.post.date}>{day(data.post.date)}</time>
 			{#if data.post.keywords.length}
-				<p class="keywords">{data.post.keywords.join(' · ')}</p>
+				<p class="keywords">Keywords: {data.post.keywords.join(', ')}</p>
 			{/if}
 			<div class="prose">{@html data.post.html}</div>
 			<Replies thread={data.post.comments} page={page.url.href} actor={data.bluesky} />
@@ -106,7 +106,7 @@
 						<p>{entry.text}</p>
 					{/if}
 					{#if entry.keywords.length}
-						<p class="keywords">{entry.keywords.join(' · ')}</p>
+						<p class="keywords">Keywords: {entry.keywords.join(', ')}</p>
 					{/if}
 				</li>
 			{:else}

@@ -1,22 +1,33 @@
-// Replies to a post, read from a public Bluesky thread. Bluesky gives a thread to any page, with no login.
+// The comments on a post, read from a public Bluesky thread. Bluesky gives a thread to any page, with no login.
 const API = 'https://public.api.bsky.app/xrpc/';
 
 export interface Reply {
 	author: string; // the handle of the person who wrote it (a domain)
+	name: string; // the display name, or empty
+	avatar?: string;
 	text: string;
-	url: string; // the reply on bsky.app
-	depth: number; // 0 for a reply to the thread, 1 for a reply to that reply, and so on
+	url: string; // the comment on bsky.app
+	date: string; // ISO 8601
+	likes: number;
+	replies: Reply[]; // the comments on this comment
+}
+
+export interface Comments {
+	likes: number; // likes of the post that starts the thread
+	count: number; // all the comments, at every level
+	replies: Reply[];
 }
 
 // The parts of the Bluesky answers that this module reads
 interface Post {
 	uri: string; // at://<did>/app.bsky.feed.post/<key>
-	author: { handle: string };
-	record: { text: string; facets?: { features: { uri?: string }[] }[] };
+	author: { handle: string; displayName?: string; avatar?: string };
+	record: { text: string; createdAt: string; facets?: { features: { uri?: string }[] }[] };
 	embed?: { external?: { uri: string } };
+	likeCount?: number;
 }
 interface Thread {
-	post?: Post; // absent for a reply that is deleted or blocked
+	post?: Post; // absent for a comment that is deleted or blocked
 	replies?: Thread[];
 }
 
@@ -46,22 +57,33 @@ export async function findThread(actor: string, page: string): Promise<string | 
 	return hit && postUrl(hit.post);
 }
 
-/** The replies in the thread at a bsky.app post URL, each reply before the replies to it. Not a Bluesky URL: none. */
-export async function readReplies(thread: string): Promise<Reply[]> {
+const count = (replies: Reply[]): number => replies.reduce((sum, reply) => sum + 1 + count(reply.replies), 0);
+
+/** The comments in the thread at a bsky.app post URL. Not a Bluesky URL: undefined. */
+export async function readComments(thread: string): Promise<Comments | undefined> {
 	const match = /^https:\/\/bsky\.app\/profile\/([^/]+)\/post\/([^/?#]+)/.exec(thread);
-	if (!match) return [];
+	if (!match) return undefined;
 	const { thread: root }: { thread: Thread } = await call('app.bsky.feed.getPostThread', {
 		uri: `at://${match[1]}/app.bsky.feed.post/${match[2]}`,
 		depth: '6'
 	});
-	const flat = (node: Thread, depth: number): Reply[] =>
-		(node.replies ?? []).flatMap(({ post, replies }) =>
+	const read = (nodes: Thread[] = []): Reply[] =>
+		nodes.flatMap(({ post, replies }) =>
 			post
 				? [
-						{ author: post.author.handle, text: post.record.text, url: postUrl(post), depth },
-						...flat({ replies }, depth + 1)
+						{
+							author: post.author.handle,
+							name: post.author.displayName ?? '',
+							avatar: post.author.avatar,
+							text: post.record.text,
+							url: postUrl(post),
+							date: post.record.createdAt,
+							likes: post.likeCount ?? 0,
+							replies: read(replies)
+						}
 					]
 				: []
 		);
-	return flat(root, 0);
+	const replies = read(root.replies);
+	return { likes: root.post?.likeCount ?? 0, count: count(replies), replies };
 }

@@ -1,57 +1,188 @@
 <script lang="ts">
-	// The replies to a post, from its Bluesky thread. thread is the `comments` URL of the post. With no thread, this
-	// looks for a Bluesky post by actor that links to page, so a post gets its replies when it is shared there.
-	// A thread on a different host shows as a link. Reply text stays text.
-	import { findThread, readReplies, type Reply } from './replies';
+	// The comments at the bottom of a post, from its Bluesky thread. thread is the `comments` URL of the post. With
+	// no thread, this looks for a Bluesky post by actor that links to page, so a post gets its comments when it is
+	// shared there. The page reads the thread each time it loads. To like or to reply, a person goes to Bluesky:
+	// those links open the comment there. A thread on a different host shows as a link. Comment text stays text.
+	import { findThread, readComments, type Comments, type Reply } from './replies';
 
 	let { thread, page, actor }: { thread?: string; page: string; actor?: string } = $props();
-	let found = $state<{ thread: string; replies: Reply[] }>();
+	let url = $state<string>();
+	let comments = $state<Comments>();
+	let closed = $state<string[]>([]); // the comments whose replies are folded away
 
 	$effect(() => {
 		let current = true;
-		found = undefined;
+		// The bar shows at once when the post names its thread. The comments come in when Bluesky answers.
+		url = thread;
+		comments = undefined;
 		(async () => {
-			const url = thread ?? (actor && (await findThread(actor, page)));
-			if (!url) return;
-			const replies = await readReplies(url);
-			if (current) found = { thread: url, replies };
-		})().catch((error) => console.warn('Could not read the replies', error));
+			const found = thread ?? (actor && (await findThread(actor, page)));
+			if (!found || !current) return;
+			url = found;
+			const read = await readComments(found);
+			if (current) comments = read;
+		})().catch((error) => console.warn('Could not read the comments', error));
 		return () => (current = false);
 	});
+
+	const toggle = (reply: Reply) =>
+		(closed = closed.includes(reply.url) ? closed.filter((other) => other !== reply.url) : [...closed, reply.url]);
+	const under = (replies: Reply[]): number => replies.reduce((sum, reply) => sum + 1 + under(reply.replies), 0);
+	const day = (date: string) => new Date(date).toLocaleDateString('en-US', { dateStyle: 'medium' });
 </script>
 
-{#if found}
+{#snippet list(replies: Reply[])}
+	{#each replies as reply (reply.url)}
+		<div class="comment">
+			<p class="who">
+				{#if reply.avatar}
+					<img src={reply.avatar} alt="" width="22" height="22" loading="lazy" />
+				{/if}
+				<a href="https://bsky.app/profile/{reply.author}">{reply.name || reply.author}</a>
+				<time datetime={reply.date}>{day(reply.date)}</time>
+			</p>
+			<p class="text">{reply.text}</p>
+			<p class="acts">
+				<a href={reply.url} aria-label="{reply.likes} likes. Like on Bluesky">♡ {reply.likes}</a>
+				<a href={reply.url}>reply</a>
+			</p>
+			{#if reply.replies.length}
+				<!-- The bar at the left folds the replies away, and brings them back -->
+				<div class="thread">
+					<button
+						class="bar"
+						aria-label={closed.includes(reply.url) ? 'Show the replies' : 'Hide the replies'}
+						aria-expanded={!closed.includes(reply.url)}
+						onclick={() => toggle(reply)}
+					></button>
+					{#if closed.includes(reply.url)}
+						<button class="more" onclick={() => toggle(reply)}>
+							{under(reply.replies)}
+							{under(reply.replies) === 1 ? 'reply' : 'replies'}
+						</button>
+					{:else}
+						{@render list(reply.replies)}
+					{/if}
+				</div>
+			{/if}
+		</div>
+	{/each}
+{/snippet}
+
+{#if url}
 	<section>
-		<a class="thread" href={found.thread}>{found.thread.startsWith('https://bsky.app/') ? 'reply on Bluesky' : 'replies'}</a>
-		{#each found.replies as reply (reply.url)}
-			<div style:margin-left="{Math.min(reply.depth, 4) * 1.25}rem">
-				<a href={reply.url}>{reply.author}</a>
-				<p>{reply.text}</p>
-			</div>
-		{/each}
+		<header>
+			{#if comments}
+				<span>♡ {comments.likes}</span>
+				<span>{comments.count} {comments.count === 1 ? 'comment' : 'comments'}</span>
+				<a href={url}>comment on Bluesky</a>
+			{:else}
+				<a href={url}>comments</a>
+			{/if}
+		</header>
+		{#if comments}
+			{@render list(comments.replies)}
+			{#if !comments.count}
+				<p class="none">no comments yet</p>
+			{/if}
+		{/if}
 	</section>
 {/if}
 
 <style>
-	section {
+	/* A bar across the bottom of the post, then the comments under it */
+	section,
+	.thread {
 		display: grid;
-		gap: 1.25rem;
-		margin-top: 3rem;
+		gap: 1.4rem;
 	}
-	a {
+	section {
+		margin-top: 3.5rem;
 		color: var(--color-muted);
 		font-size: 0.9rem;
+	}
+	header {
+		display: flex;
+		gap: 1.25rem;
+		padding-top: 1rem;
+		border-top: 1px solid hsl(258deg 90% 66% / 0.25);
+	}
+	header a {
+		margin-left: auto;
+	}
+	a,
+	button {
+		color: inherit;
+		font: inherit;
 		text-decoration: none;
 		transition: color 0.2s ease;
 	}
 	a:hover,
-	a:focus-visible {
+	a:focus-visible,
+	.more:hover,
+	.more:focus-visible {
 		color: var(--color-primary);
 		outline: none;
 	}
-	p {
+
+	.who,
+	.acts {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.who a {
+		color: var(--color-text);
+		font-weight: 600;
+	}
+	.who img {
+		border-radius: 50%;
+	}
+	.text {
+		margin: 0.3rem 0;
+		color: var(--color-text);
+		font-size: 1rem;
 		line-height: 1.6;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+	.acts {
+		gap: 1.1rem;
+	}
+
+	/* The replies to a comment, with a bar at the left that folds them away */
+	.thread {
+		position: relative;
+		margin-top: 1.1rem;
+		padding-left: 1.4rem;
+	}
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+	.bar {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 0.9rem;
+	}
+	.bar::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0.3rem;
+		width: 2px;
+		background: var(--color-primary-glow);
+		transition: background 0.2s ease;
+	}
+	.bar:hover::before,
+	.bar:focus-visible::before {
+		background: var(--color-primary);
+	}
+	.bar:focus-visible {
+		outline: none;
+	}
+	.more {
+		justify-self: start;
 	}
 </style>

@@ -3,6 +3,7 @@ title: Hello, blog
 date: 2026-11-27
 description: Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 keywords: lorem, ipsum
+comments: https://bsky.app/profile/murfalo.bsky.social/post/3n3feavehfk2o
 ---
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
