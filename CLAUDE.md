@@ -6,6 +6,7 @@ Personal landing page and activity page for murfalo.com. SvelteKit, prerendered 
 
 - `pnpm install`, then `vp dev`
 - `vp check` (format and lint), `vp run check:svelte` (types), `vp test`, `vp build`
+- `vp run refresh` before a commit: it updates the stored entries from Google Scholar and StoryGraph (see Layout)
 
 A push to `main` runs `.github/workflows/ci.yaml`: it checks, tests, builds and deploys.
 
@@ -14,7 +15,8 @@ A push to `main` runs `.github/workflows/ci.yaml`: it checks, tests, builds and 
 - `src/routes/+layout.svelte`: the CSS and the head tags that the pages share. `src/app.html`: the head tags that do not change.
 - `src/routes/+page.svelte`: the landing page, markup and CSS.
 - `src/routes/activity/[[slug]]/`: the activity page, markup and CSS. One route lists the posts and what I post on other sites (`/activity/`), and shows a post (`/activity/<slug>/`).
-- `src/lib/elsewhere.server.ts`: what I post on other sites. `/activity/` lists the newest entries of the accounts in `links.ts` that have a `feed`, the papers on my Google Scholar profile and my structures in the PDB, with the icon of the account. `src/lib/snapshot.ts` has the entries from sites that a build cannot read (AOTY and StoryGraph): they were copied once, by hand, and they change only when that file changes. The site reads the feeds when it builds; an account that cannot be read is left out, with a warning in the build log.
+- `src/lib/elsewhere.server.ts`: what I post on other sites. `/activity/` lists the newest entries of the accounts in `links.ts` that have a `feed`, and my structures in the PDB, with the icon of the account. The site reads these when it builds; an account that cannot be read is left out, with a warning in the build log.
+- `src/lib/snapshot.json`: the entries from the sites that refuse the build servers (Google Scholar, StoryGraph, AOTY). A build does not read these sites. `scripts/refresh.ts` (`vp run refresh`) updates Google Scholar and StoryGraph from this computer, and keeps the stored entries of a site that it cannot read. AOTY refuses every program: its entries are from the text of the ratings page, pasted by hand.
 - `src/routes/rss.xml/`: the feed. It has the same entries as the activity page, the `rel="me"` claims, and the reply thread of each post.
 - `src/lib/Replies.svelte` and `replies.ts`: the replies under a post, read in the browser from a Bluesky thread. The thread is the `comments` URL of the post, or the Bluesky post by me that links to the page (the handle is `bluesky` in `links.ts`).
 - `src/posts/`: the posts, in Markdown. `src/lib/posts.server.ts` parses them when the site builds.

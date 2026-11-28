@@ -35,8 +35,8 @@ const revealOnPress =
 		return () => offs.forEach((off) => off());
 	};
 
-// My Google Scholar profile. The blog page lists the papers on it.
-export const SCHOLAR = 'https://scholar.google.com/citations?user=zC_z7igAAAAJ';
+// My Google Scholar profile
+const SCHOLAR = 'https://scholar.google.com/citations?user=zC_z7igAAAAJ';
 
 // PDB entries credited to me as author, or as co-author with Aoki on the primary citation
 const term = (attribute: string, value: string) => ({

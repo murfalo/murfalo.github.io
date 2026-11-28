@@ -1,7 +1,8 @@
-// What I post on other sites: the newest entries of the accounts in links.ts that have a public feed, the papers
-// on my Google Scholar profile, and my structures in the PDB. The site reads them when it builds (and in
-// `vp dev`), so a new build brings in the new entries.
-import { bluesky, media, pdbQuery, SCHOLAR, socials, type Link } from './links';
+// What I post on other sites: the newest entries of the accounts in links.ts that have a public feed, and my
+// structures in the PDB. The site reads them when it builds (and in `vp dev`), so a new build brings in the new
+// entries. The sites that a build cannot read (AOTY, StoryGraph, Google Scholar) come from the stored copy in
+// snapshot.json.
+import { bluesky, media, pdbQuery, socials, type Link } from './links';
 import { snapshot } from './snapshot';
 
 export interface Entry {
@@ -55,29 +56,6 @@ async function read(link: Link): Promise<Entry[]> {
 	}
 }
 
-// Google Scholar has no feed, so this reads the table of papers on the profile page. A paper has only a year.
-async function scholar(): Promise<Entry[]> {
-	try {
-		const response = await fetch(`${SCHOLAR}&hl=en&sortby=pubdate&pagesize=100`, {
-			signal: AbortSignal.timeout(TIMEOUT_MS)
-		});
-		if (!response.ok) throw new Error(`HTTP ${response.status}`);
-		const rows = (await response.text()).match(/<tr class="gsc_a_tr">[\s\S]*?<\/tr>/g) ?? [];
-		return rows.flatMap((row) => {
-			const paper = /<a href="([^"]+)" class="gsc_a_at">([\s\S]*?)<\/a>/.exec(row);
-			const year = /class="gsc_a_h[^"]*">(\d{4})</.exec(row)?.[1];
-			if (!paper || !year) return [];
-			// The two grey lines under the title: the authors, then the journal
-			const journal = plain(row.match(/<div class="gs_gray">[\s\S]*?<\/div>/g)?.[1]).replace(/ ,/g, ',');
-			const url = new URL(plain(paper[1]), SCHOLAR).href;
-			return [{ source: 'Google Scholar', title: plain(paper[2]), text: journal, url, date: year }];
-		});
-	} catch (error) {
-		console.warn(`Could not read ${SCHOLAR}: ${error}`);
-		return [];
-	}
-}
-
 // The PDB has no feed, but its search service is open: this asks for the same structures as the PDB link on the
 // landing page, then for the title and the release date of each one.
 async function pdb(): Promise<Entry[]> {
@@ -118,7 +96,7 @@ let cache: { at: number; entries: Promise<Entry[]> } | undefined;
 export function elsewhere() {
 	if (!cache || Date.now() - cache.at > FRESH_MS) {
 		const sources = [...socials, ...media, bluesky].filter((link) => link.feed);
-		const lists = Promise.all([...sources.map(read), scholar(), pdb()]);
+		const lists = Promise.all([...sources.map(read), pdb()]);
 		cache = { at: Date.now(), entries: lists.then((all) => [...all.flat(), ...snapshot]) };
 	}
 	return cache.entries;

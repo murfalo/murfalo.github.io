@@ -13,5 +13,11 @@ export default defineConfig({
 		})
 	],
 	// Posts are prose: the formatter does not check them, so the style of a post cannot stop a deploy
-	fmt: { useTabs: true, singleQuote: true, trailingComma: 'none', printWidth: 120, ignorePatterns: ['src/posts'] }
+	fmt: {
+		useTabs: true,
+		singleQuote: true,
+		trailingComma: 'none',
+		printWidth: 120,
+		ignorePatterns: ['src/posts', 'src/lib/snapshot.json']
+	}
 });

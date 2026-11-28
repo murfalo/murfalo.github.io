@@ -29,4 +29,4 @@ A post is live when it is pushed. `src/posts/hello.md` has each kind of content.
 
 ## Activity
 
-`/activity/` lists the posts and what I post on other sites. The site reads the public feeds (GitHub, MyAnimeList, Letterboxd, Bluesky), my Google Scholar profile and the PDB when it builds, so a new deploy brings in the new entries. AOTY and StoryGraph have no feed: their entries are in `src/lib/snapshot.ts`, copied by hand.
+`/activity/` lists the posts and what I post on other sites. The site reads the public feeds (GitHub, MyAnimeList, Letterboxd, Bluesky) and the PDB when it builds, so a new deploy brings in the new entries. Google Scholar, StoryGraph and AOTY refuse the build servers: their entries are in `src/lib/snapshot.json`. Run `pnpm refresh` before a commit to update Google Scholar and StoryGraph from your computer. The AOTY entries are pasted by hand.
