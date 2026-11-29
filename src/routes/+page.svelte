@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { lavaLamp } from '../lib/lava';
-	import { blog, media, socials } from '../lib/links';
+	import { activity, socials } from '../lib/links';
 	import Typewriter from '../lib/Typewriter.svelte';
 
 	// The typewriter phrases, by the part of the activity page that each one opens. all is the full list.
@@ -28,13 +28,8 @@
 		)
 	);
 
-	// When there is a post, the pencil icon in the bottom row opens the activity page with the posts chosen
-	let { data } = $props();
-
-	const navs = $derived([
-		{ label: 'Social links', links: socials },
-		{ label: 'Media links', links: data.blog ? [...media, blog] : media }
-	]);
+	// The feed icon at the end of the row opens the activity page
+	const icons = [...socials, activity];
 
 	// Link hover hint at the bottom of the screen. A hint that is still showing fades out before the next one fades in.
 	const HINT_FADE_MS = 250;
@@ -85,24 +80,22 @@
 	<h1>murfalo</h1>
 	<p class="bio">check out my <Typewriter {links} /></p>
 
-	{#each navs as nav (nav.label)}
-		<nav aria-label={nav.label}>
-			{#each nav.links as link (link.label)}
-				<a
-					href={link.href}
-					rel={link.me ? 'me' : undefined}
-					aria-label={link.label}
-					onmouseenter={() => showHint(link.hint)}
-					onfocus={() => showHint(link.hint)}
-					onmouseleave={hideHint}
-					onblur={hideHint}
-					{@attach link.attach}
-				>
-					<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html link.icon}</svg>
-				</a>
-			{/each}
-		</nav>
-	{/each}
+	<nav aria-label="Profile links">
+		{#each icons as link (link.label)}
+			<a
+				href={link.href}
+				rel={link.me ? 'me' : undefined}
+				aria-label={link.label}
+				onmouseenter={() => showHint(link.hint)}
+				onfocus={() => showHint(link.hint)}
+				onmouseleave={hideHint}
+				onblur={hideHint}
+				{@attach link.attach}
+			>
+				<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html link.icon}</svg>
+			</a>
+		{/each}
+	</nav>
 </main>
 
 <p class="hint" class:visible={hintVisible} bind:this={hintEl}>{hint}</p>
@@ -198,10 +191,6 @@
 		justify-content: center;
 		flex-wrap: wrap;
 	}
-	nav + nav {
-		margin-top: 1rem;
-	}
-
 	nav a {
 		display: inline-flex;
 		color: var(--color-muted);

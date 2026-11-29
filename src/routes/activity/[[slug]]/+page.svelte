@@ -4,6 +4,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { backdrop } from '../../../lib/lava/gl';
+	import { activity, bluesky, media, socials, walled } from '../../../lib/links';
 	import Replies from '../../../lib/Replies.svelte';
 
 	let { data } = $props();
@@ -32,6 +33,9 @@
 		only = only === label ? undefined : label;
 		history.replaceState(history.state, '', only ? `#${name(only)}` : location.pathname);
 	}
+	// On this page an icon filters and a word opens a site. The name of the chosen place, below the icons, opens
+	// my profile there. The posts are from here, so they have no profile.
+	const profile = $derived([...socials, ...media, bluesky].find((link) => link.label === only));
 	const icons = $derived(new Map(data.sources.map((source) => [source.label, source.icon])));
 	const shown = $derived(data.list.filter((entry) => !only || entry.source === only));
 
@@ -64,12 +68,7 @@
 			<span>activity</span>
 		{/if}
 		<a class="feed" href="/rss.xml" aria-label="RSS feed">
-			<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-				<circle cx="6.18" cy="17.82" r="2.18" />
-				<path
-					d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.47-4.43-9.9-9.9-9.9z"
-				/>
-			</svg>
+			<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html activity.icon}</svg>
 		</a>
 		{#if data.sources.length}
 			<div class="filter">
@@ -83,6 +82,14 @@
 						<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html source.icon}</svg>
 					</a>
 				{/each}
+				<!-- A new element for each place, so the attachment of the link reads the address of that place -->
+				{#key profile}
+					{#if profile}
+						<a class="out" href={profile.href} rel={profile.me ? 'me' : undefined} {@attach profile.attach}>
+							{profile.label} ↗&#xFE0E;
+						</a>
+					{/if}
+				{/key}
 			</div>
 		{/if}
 	</header>
@@ -117,6 +124,14 @@
 				<li>nothing here yet</li>
 			{/each}
 		</ul>
+		<!-- The sites that the list cannot show entries from -->
+		<p class="also">
+			also on
+			{#each walled as link, index (link.label)}
+				{#if index}·{/if}
+				<a href={link.href} rel={link.me ? 'me' : undefined}>{link.label} ↗&#xFE0E;</a>
+			{/each}
+		</p>
 	{/if}
 </div>
 
@@ -158,13 +173,14 @@
 		color: var(--color-primary);
 		outline: none;
 	}
-	/* The name keeps its color on hover: the light changes, like the avatar on the landing page */
+	/* The name keeps its color on hover: the light changes, like the avatar on the landing page. The color fringe
+	   is half as wide as on the landing page, because the text is small: a full pixel fills the letters. */
 	header a.home {
 		font-weight: 700;
 		color: var(--color-text);
 		text-shadow:
-			-1px 0 var(--color-pink),
-			1px 0 var(--color-indigo),
+			-0.5px 0 var(--color-pink),
+			0.5px 0 var(--color-indigo),
 			0 0 18px transparent;
 		transition: text-shadow 0.3s ease;
 	}
@@ -178,8 +194,8 @@
 	header a.home:hover,
 	header a.home:focus-visible {
 		text-shadow:
-			-1px 0 var(--color-pink),
-			1px 0 var(--color-indigo),
+			-0.5px 0 var(--color-pink),
+			0.5px 0 var(--color-indigo),
 			0 0 18px var(--color-primary);
 	}
 	.home:hover img,
@@ -223,6 +239,7 @@
 	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
 	   purple. */
 	.filter {
+		position: relative;
 		display: flex;
 		gap: 1rem;
 		margin-left: auto;
@@ -240,6 +257,16 @@
 		width: 20px;
 		height: 20px;
 		fill: currentColor;
+	}
+	/* The name of the chosen place. It is in the space below the header, so no part of the page moves when it
+	   shows. */
+	.filter .out {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		margin-top: 0.6rem;
+		font-size: 0.9rem;
+		white-space: nowrap;
 	}
 
 	.posts {
@@ -277,6 +304,27 @@
 		grid-column: 2 / -1;
 		margin-top: 0.1rem;
 		font-size: 0.9rem;
+	}
+
+	/* One line below the list, in the column of the entry titles */
+	.also {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 0.5rem;
+		margin-top: 3rem;
+		padding-left: 2.5rem;
+		color: var(--color-muted);
+		font-size: 0.9rem;
+	}
+	.also a {
+		color: inherit;
+		text-decoration: none;
+		transition: color 0.2s ease;
+	}
+	.also a:hover,
+	.also a:focus-visible {
+		color: var(--color-primary);
+		outline: none;
 	}
 
 	/* The post body is HTML from Markdown, so these rules are global below .prose */

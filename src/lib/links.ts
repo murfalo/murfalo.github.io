@@ -77,6 +77,7 @@ export const bluesky: Link = {
 	icon: '<path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/>'
 };
 
+// The icon row of the landing page
 export const socials: Link[] = [
 	{
 		label: 'Email',
@@ -106,7 +107,12 @@ export const socials: Link[] = [
 		href: 'https://www.rcsb.org',
 		attach: revealOnPress(pdbSearch),
 		icon: '<path d="M6 6.5 18 6.5 12 17.5Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="6.5" r="3.5"/><circle cx="18" cy="6.5" r="3.5"/><circle cx="12" cy="17.5" r="3.5"/>'
-	},
+	}
+];
+
+// The sites that do not let a program read what I post. They have no entries on the activity page, so that page
+// names them in one line below the list.
+export const walled: Link[] = [
 	{
 		label: 'LinkedIn',
 		hint: 'endorse me on LinkedIn',
@@ -130,6 +136,7 @@ export const socials: Link[] = [
 	}
 ];
 
+// The activity page lists what I post on these. The landing page does not show them.
 export const media: Link[] = [
 	{
 		label: 'MyAnimeList',
@@ -163,10 +170,19 @@ export const media: Link[] = [
 	}
 ];
 
-// The landing page adds this link to the bottom row when the blog has a post
+// The posts. The activity page uses the name and the icon for their filter.
 export const blog: Link = {
 	label: 'Blog',
 	hint: "what I'm writing",
 	href: '/activity/#blog',
 	icon: '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>'
+};
+
+// The activity page: the last icon of the landing page row. The icon is the feed icon, and the activity page
+// uses the same icon for the link to the feed.
+export const activity: Link = {
+	label: 'Activity',
+	hint: "see what I'm up to",
+	href: '/activity/',
+	icon: '<circle cx="6.18" cy="17.82" r="2.18"/><path d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.47-4.43-9.9-9.9-9.9z"/>'
 };

@@ -1,11 +1,11 @@
 // The OurSpace feed: RSS 2.0, built to a static file. It has the posts and what I post on other sites (the same
 // entries as the activity page), and it says who I am, who I follow and what I like:
-// - atom:link rel="me": my accounts on other sites, the same claims as the rel="me" links on the landing page
+// - atom:link rel="me": my accounts on other sites, the same claims as the rel="me" links on the pages
 // - ourspace:following: the address of a feed that I follow, one element for each
 // - ourspace:taste: what I like to see, in plain words, for an agent that sorts feeds for me (src/taste.md)
 // - comments (RSS 2.0): the thread where people reply to a post
 import { elsewhere } from '../../lib/elsewhere.server';
-import { blog, bluesky, follows, media, socials } from '../../lib/links';
+import { blog, bluesky, follows, media, socials, walled } from '../../lib/links';
 import { posts } from '../../lib/posts.server';
 import taste from '../../taste.md?raw';
 
@@ -43,7 +43,7 @@ export async function GET({ url }) {
 		</item>`
 	}));
 	const items = [...local, ...remote].sort((a, b) => b.date - a.date).map(({ item }) => item);
-	const identities = [...socials, ...media]
+	const identities = [...socials, ...walled, ...media]
 		.filter((link) => link.me)
 		.map((link) => link.href)
 		.concat(bluesky.href)
