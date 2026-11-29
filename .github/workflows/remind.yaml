@@ -1,0 +1,44 @@
+name: Remind
+
+# Each Monday (12:17 UTC): a reminder to update the stored entries that this server cannot read
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 12 * * 1'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          cache: true
+      # A site that this server can read gets the date of today, so only the other sites can be old
+      - run: vp run refresh
+        env:
+          BELI_USER: ${{ secrets.BELI_USER }}
+          BELI_PWD: ${{ secrets.BELI_PWD }}
+      # The sites that nothing has read for 14 days go in one issue: the first time as the issue, then as a comment
+      # on it. GitHub sends each of these to the owner of the repository by email.
+      - run: |
+          old=$(jq -r '(now - 14 * 86400 | strftime("%Y-%m-%d")) as $limit | to_entries[]
+            | select(.value.checked < $limit) | "- \(.key), last read on \(.value.checked)"' src/lib/snapshot.json)
+          [ -n "$old" ] || exit 0
+          body="Nothing has read these sites for 14 days:
+
+          $old
+
+          On your computer, \`vp run refresh\` reads Google Scholar, StoryGraph and Beli. For AOTY, give an agent the text of https://www.albumoftheyear.org/user/murfalo/ratings/. Then push."
+          issue=$(gh issue list --app github-actions --state all --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --assignee "$GITHUB_REPOSITORY_OWNER" --title 'Update the stored entries' --body "$body"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

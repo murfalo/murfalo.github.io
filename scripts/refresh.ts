@@ -1,7 +1,7 @@
 // Updates src/lib/snapshot.json. Run it before a commit: `vp run refresh`. CI also runs it before each build.
 // It reads the sites that have no feed: Google Scholar and StoryGraph, which refuse the build servers, and Beli,
-// which needs a login. A site that it cannot read keeps the entries that are in the file. AOTY is not here: it
-// refuses every program, so its entries come from a copy of the page text.
+// which needs a login. A site that it cannot read keeps the entries and the date that are in the file. AOTY is not
+// here: it refuses every program, so its entries come from a copy of the page text, and its date is set by hand.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const FILE = new URL('../src/lib/snapshot.json', import.meta.url);
@@ -165,12 +165,19 @@ async function beli(): Promise<Entry[]> {
 	return [...entries.values()];
 }
 
-const stored: Record<string, Entry[]> = JSON.parse(readFileSync(FILE, 'utf8'));
-const pulls = { scholar: () => scholar(), storygraph: () => storygraph(stored.storygraph ?? []), beli: () => beli() };
+// The file has, for each site, the entries and the day that the site was last read. A site that nothing reads for
+// two weeks gets a reminder (.github/workflows/remind.yaml).
+const stored: Record<string, { checked: string; entries: Entry[] }> = JSON.parse(readFileSync(FILE, 'utf8'));
+const today = new Date().toISOString().slice(0, 10);
+const pulls = {
+	scholar: () => scholar(),
+	storygraph: () => storygraph(stored.storygraph?.entries ?? []),
+	beli: () => beli()
+};
 for (const [site, pull] of Object.entries(pulls)) {
 	try {
-		stored[site] = await pull();
-		console.log(`${site}: ${stored[site].length} entries`);
+		stored[site] = { checked: today, entries: await pull() };
+		console.log(`${site}: ${stored[site].entries.length} entries`);
 	} catch (error) {
 		console.warn(`${site}: could not read it, so the stored entries stay. ${error}`);
 	}
