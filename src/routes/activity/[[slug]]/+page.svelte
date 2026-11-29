@@ -33,8 +33,8 @@
 		only = only === label ? undefined : label;
 		history.replaceState(history.state, '', only ? `#${name(only)}` : location.pathname);
 	}
-	// On this page an icon filters and a word opens a site. The name of the chosen place, below the icons, opens
-	// my profile there. The posts are from here, so they have no profile.
+	// On this page an icon filters and a word opens a site. A line above the list has the name of the chosen
+	// place, and the name opens my profile there. The posts are from here, so they have no profile.
 	const profile = $derived([...socials, ...media, bluesky].find((link) => link.label === only));
 	const icons = $derived(new Map(data.sources.map((source) => [source.label, source.icon])));
 	const shown = $derived(data.list.filter((entry) => !only || entry.source === only));
@@ -82,14 +82,6 @@
 						<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html source.icon}</svg>
 					</a>
 				{/each}
-				<!-- A new element for each place, so the attachment of the link reads the address of that place -->
-				{#key profile}
-					{#if profile}
-						<a class="out" href={profile.href} rel={profile.me ? 'me' : undefined} {@attach profile.attach}>
-							{profile.label} ↗&#xFE0E;
-						</a>
-					{/if}
-				{/key}
 			</div>
 		{/if}
 	</header>
@@ -105,6 +97,16 @@
 			<Replies thread={data.post.comments} page={page.url.href} actor={data.bluesky} />
 		</article>
 	{:else}
+		<!-- A new element for each place, so the attachment of the link reads the address of that place -->
+		{#key profile}
+			{#if profile}
+				<p class="out">
+					<a href={profile.href} rel={profile.me ? 'me' : undefined} {@attach profile.attach}>
+						{profile.label} ↗&#xFE0E;
+					</a>
+				</p>
+			{/if}
+		{/key}
 		<ul class="posts">
 			{#each shown as entry (entry.url)}
 				<li>
@@ -239,7 +241,6 @@
 	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
 	   purple. */
 	.filter {
-		position: relative;
 		display: flex;
 		gap: 1rem;
 		margin-left: auto;
@@ -257,16 +258,6 @@
 		width: 20px;
 		height: 20px;
 		fill: currentColor;
-	}
-	/* The name of the chosen place. It is in the space below the header, so no part of the page moves when it
-	   shows. */
-	.filter .out {
-		position: absolute;
-		top: 100%;
-		right: 0;
-		margin-top: 0.6rem;
-		font-size: 0.9rem;
-		white-space: nowrap;
 	}
 
 	.posts {
@@ -306,25 +297,36 @@
 		font-size: 0.9rem;
 	}
 
-	/* One line below the list, in the column of the entry titles */
+	/* The lines of words above and below the list, in the column of the entry titles. A name opens a site. */
+	.out,
 	.also {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.2rem 0.5rem;
-		margin-top: 3rem;
 		padding-left: 2.5rem;
 		color: var(--color-muted);
 		font-size: 0.9rem;
 	}
+	.out a,
 	.also a {
 		color: inherit;
 		text-decoration: none;
 		transition: color 0.2s ease;
 	}
-	.also a:hover,
-	.also a:focus-visible {
+	:is(.out, .also) a:is(:hover, :focus-visible) {
 		color: var(--color-primary);
 		outline: none;
+	}
+	/* Above the list: my profile at the chosen place. The line and its margins add up to no height, so the list
+	   does not move when the line shows. */
+	.out {
+		margin: -2.3rem 0 1.1rem;
+		line-height: 1.2rem;
+		white-space: nowrap;
+	}
+	/* Below the list: the sites that have no entries */
+	.also {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 0.5rem;
+		margin-top: 3rem;
 	}
 
 	/* The post body is HTML from Markdown, so these rules are global below .prose */
