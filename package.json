@@ -7,7 +7,7 @@
 		"build": "vp build",
 		"preview": "vp preview",
 		"test": "vp test",
-		"refresh": "node scripts/refresh.ts",
+		"refresh": "node --env-file-if-exists=.env scripts/refresh.ts",
 		"check:svelte": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"prepare": "svelte-kit sync"
 	},

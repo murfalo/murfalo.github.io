@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # One build each day (11:17 UTC), so the activity page shows the new entries without a push
+  schedule:
+    - cron: '17 11 * * *'
 
 permissions:
   contents: read
@@ -21,6 +24,12 @@ jobs:
       - run: vp check
       - run: vp run check:svelte
       - run: vp test
+      # The stored entries, read again for this build only. A site that refuses this server keeps the entries
+      # that are in the repository. Beli needs the login in the repository secrets.
+      - run: vp run refresh
+        env:
+          BELI_USER: ${{ secrets.BELI_USER }}
+          BELI_PWD: ${{ secrets.BELI_PWD }}
       - run: vp build
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5

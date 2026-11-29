@@ -240,9 +240,12 @@
 
 	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
 	   purple. */
+	/* On a phone the icons move nearer to each other, so they stay on one line. On a very narrow phone they wrap. */
 	.filter {
 		display: flex;
-		gap: 1rem;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 1rem min(1rem, 3vw);
 		margin-left: auto;
 	}
 	.filter a {
