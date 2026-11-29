@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The comments at the bottom of a post, from its Bluesky thread. thread is the `comments` URL of the post. With
 	// no thread, this looks for a Bluesky post by actor that links to page, so a post gets its comments when it is
-	// shared there. The page reads the thread each time it loads. To like or to reply, a person goes to Bluesky:
-	// those links open the comment there. A thread on a different host shows as a link. Comment text stays text.
+	// shared there. The page reads the thread each time it loads. To like, to repost or to reply, a person goes to
+	// Bluesky: those links open the post or the comment there. A thread on a different host shows as a link. Comment text stays text.
 	import { findThread, readComments, type Comments, type Reply } from './replies';
 
 	let { thread, page, actor }: { thread?: string; page: string; actor?: string } = $props();
@@ -31,6 +31,13 @@
 	const day = (date: string) => new Date(date).toLocaleDateString('en-US', { dateStyle: 'medium' });
 </script>
 
+<!-- The repost sign: two arrows in a loop -->
+{#snippet loop()}
+	<svg viewBox="0 0 24 24" aria-hidden="true">
+		<path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+	</svg>
+{/snippet}
+
 {#snippet list(replies: Reply[])}
 	{#each replies as reply (reply.url)}
 		<div class="comment">
@@ -44,6 +51,10 @@
 			<p class="text">{reply.text}</p>
 			<p class="acts">
 				<a href={reply.url} aria-label="{reply.likes} likes. Like on Bluesky">♡ {reply.likes}</a>
+				<a href={reply.url} aria-label="{reply.reposts} reposts. Repost on Bluesky">
+					{@render loop()}
+					{reply.reposts}
+				</a>
 				<a href={reply.url}>reply</a>
 			</p>
 			{#if reply.replies.length}
@@ -73,11 +84,15 @@
 	<section>
 		<header>
 			{#if comments}
-				<span>♡ {comments.likes}</span>
+				<a href={url} aria-label="{comments.likes} likes. Like on Bluesky">♡ {comments.likes}</a>
+				<a href={url} aria-label="{comments.reposts} reposts. Repost on Bluesky">
+					{@render loop()}
+					{comments.reposts}
+				</a>
 				<span>{comments.count} {comments.count === 1 ? 'comment' : 'comments'}</span>
-				<a href={url}>comment on Bluesky</a>
+				<a class="go" href={url}>comment on Bluesky</a>
 			{:else}
-				<a href={url}>comments</a>
+				<a class="go" href={url}>comments</a>
 			{/if}
 		</header>
 		{#if comments}
@@ -107,8 +122,19 @@
 		padding-top: 1rem;
 		border-top: 1px solid hsl(258deg 90% 66% / 0.25);
 	}
-	header a {
+	header .go {
 		margin-left: auto;
+	}
+	/* The repost sign is a line drawing, the same weight as the heart */
+	svg {
+		width: 1em;
+		height: 1em;
+		vertical-align: -0.15em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	a,
 	button {

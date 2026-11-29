@@ -9,12 +9,17 @@
 	let { data } = $props();
 
 	// The filter in the header: one place, or all of them. The address keeps the choice after #, so a link can
-	// open the list with one place chosen (/activity/#blog). Each filter icon is a link to that address, and it
-	// has that name as its id.
+	// open the list with one place chosen (/activity/#blog). Filter icons intentionally omit matching id attributes
+	// so navigating to a filter hash does not scroll the viewport down to the header icon.
 	const name = (label: string) => label.toLowerCase().replace(/\s+/g, '-');
 	let only = $state<string>();
 	const read = () => {
-		const wanted = decodeURIComponent(location.hash.slice(1));
+		let wanted = '';
+		try {
+			wanted = decodeURIComponent(location.hash.slice(1));
+		} catch {
+			wanted = '';
+		}
 		only = data.sources.find((source) => name(source.label) === wanted)?.label;
 	};
 	// The address can change in two ways: a move from a different page (a post, the landing page), or only the # part
@@ -70,7 +75,6 @@
 			<div class="filter">
 				{#each data.sources as source (source.label)}
 					<a
-						id={name(source.label)}
 						href="/activity/#{name(source.label)}"
 						aria-label={source.label}
 						aria-current={only === source.label ? 'true' : undefined}

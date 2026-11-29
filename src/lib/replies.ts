@@ -9,11 +9,13 @@ export interface Reply {
 	url: string; // the comment on bsky.app
 	date: string; // ISO 8601
 	likes: number;
+	reposts: number;
 	replies: Reply[]; // the comments on this comment
 }
 
 export interface Comments {
 	likes: number; // likes of the post that starts the thread
+	reposts: number; // reposts of that post
 	count: number; // all the comments, at every level
 	replies: Reply[];
 }
@@ -25,6 +27,7 @@ interface Post {
 	record: { text: string; createdAt: string; facets?: { features: { uri?: string }[] }[] };
 	embed?: { external?: { uri: string } };
 	likeCount?: number;
+	repostCount?: number;
 }
 interface Thread {
 	post?: Post; // absent for a comment that is deleted or blocked
@@ -79,11 +82,13 @@ export async function readComments(thread: string): Promise<Comments | undefined
 							url: postUrl(post),
 							date: post.record.createdAt,
 							likes: post.likeCount ?? 0,
+							reposts: post.repostCount ?? 0,
 							replies: read(replies)
 						}
 					]
 				: []
 		);
 	const replies = read(root.replies);
-	return { likes: root.post?.likeCount ?? 0, count: count(replies), replies };
+	const { likeCount = 0, repostCount = 0 } = root.post ?? {};
+	return { likes: likeCount, reposts: repostCount, count: count(replies), replies };
 }

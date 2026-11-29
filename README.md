@@ -30,3 +30,7 @@ A post is live when it is pushed. `src/posts/hello.md` has each kind of content.
 ## Activity
 
 `/activity/` lists the posts and what I post on other sites. The site reads the public feeds (GitHub, MyAnimeList, Letterboxd, Bluesky) and the PDB when it builds, so a new deploy brings in the new entries. Google Scholar, StoryGraph and AOTY refuse the build servers: their entries are in `src/lib/snapshot.json`. Run `pnpm refresh` before a commit to update Google Scholar and StoryGraph from your computer. The AOTY entries are pasted by hand.
+
+## Feed
+
+`/rss.xml` is an RSS 2.0 feed with everything on the activity page. It also says who I am (`atom:link rel="me"`), who I follow (`ourspace:following`, from `follows` in `src/lib/links.ts`) and what I like to see (`ourspace:taste`, the text of `src/taste.md`).

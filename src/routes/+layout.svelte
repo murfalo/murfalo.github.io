@@ -22,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>{title ? `${title} · murfalo` : 'welcome to my crib'}</title>
+	<title>{title ? `murfalo · ${title}` : 'welcome to my crib'}</title>
 	<meta name="description" content={description} />
 	<meta property="og:type" content={page.data.post ? 'article' : 'website'} />
 	<meta property="og:title" content={title ?? 'murfalo'} />

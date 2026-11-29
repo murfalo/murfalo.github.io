@@ -1,10 +1,13 @@
-// RSS 2.0 feed, built to a static file. It has the posts and what I post on other sites (the same entries as
-// the activity page), and it says who I am:
+// The OurSpace feed: RSS 2.0, built to a static file. It has the posts and what I post on other sites (the same
+// entries as the activity page), and it says who I am, who I follow and what I like:
 // - atom:link rel="me": my accounts on other sites, the same claims as the rel="me" links on the landing page
+// - ourspace:following: the address of a feed that I follow, one element for each
+// - ourspace:taste: what I like to see, in plain words, for an agent that sorts feeds for me (src/taste.md)
 // - comments (RSS 2.0): the thread where people reply to a post
 import { elsewhere } from '../../lib/elsewhere.server';
-import { blog, bluesky, media, socials } from '../../lib/links';
+import { blog, bluesky, follows, media, socials } from '../../lib/links';
 import { posts } from '../../lib/posts.server';
+import taste from '../../taste.md?raw';
 
 export const prerender = true;
 
@@ -45,14 +48,16 @@ export async function GET({ url }) {
 		.map((link) => link.href)
 		.concat(bluesky.href)
 		.map((href) => `\n\t\t<atom:link rel="me" href="${escape(href)}" />`);
+	const following = follows.map((feed) => `\n\t\t<ourspace:following>${escape(feed)}</ourspace:following>`);
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:ourspace="https://github.com/murfalo/MurphyLand">
 	<channel>
 		<title>murfalo</title>
 		<link>${url.origin}/</link>
 		<description>check out my cool stuff</description>
 		<language>en</language>
-		<atom:link href="${url.origin}/rss.xml" rel="self" type="application/rss+xml" />${identities.join('')}${items.join('')}
+		<atom:link href="${url.origin}/rss.xml" rel="self" type="application/rss+xml" />${identities.join('')}${following.join('')}
+		<ourspace:taste>${escape(taste.trim())}</ourspace:taste>${items.join('')}
 	</channel>
 </rss>
 `;

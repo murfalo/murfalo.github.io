@@ -63,14 +63,25 @@
 <canvas class="lava" {@attach lavaLamp}></canvas>
 
 <main>
-	<img
-		class="avatar"
-		src="/img/murfalo.png"
-		alt="murfalo — dog in purple hoodie and sunglasses"
-		width="160"
-		height="160"
+	<a
+		class="avatar-link"
+		href="https://ml.murfalo.com"
+		aria-label="Murphy land"
 		draggable="false"
-	/>
+		onmouseenter={() => showHint('enter Murphy land')}
+		onfocus={() => showHint('enter Murphy land')}
+		onmouseleave={hideHint}
+		onblur={hideHint}
+	>
+		<img
+			class="avatar"
+			src="/img/murfalo.png"
+			alt="murfalo — dog in purple hoodie and sunglasses"
+			width="160"
+			height="160"
+			draggable="false"
+		/>
+	</a>
 	<h1>murfalo</h1>
 	<p class="bio">check out my <Typewriter {links} /></p>
 
@@ -136,7 +147,16 @@
 		}
 	}
 
+	.avatar-link {
+		display: inline-block;
+		border-radius: 50%;
+	}
+	.avatar-link:focus-visible {
+		outline: none;
+	}
+
 	.avatar {
+		display: block;
 		width: 160px;
 		height: 160px;
 		border-radius: 50%;
@@ -146,7 +166,8 @@
 			0 0 24px var(--color-primary-glow);
 		transition: box-shadow 0.3s ease;
 	}
-	.avatar:hover {
+	.avatar-link:hover .avatar,
+	.avatar-link:focus-visible .avatar {
 		box-shadow:
 			0 0 0 4px var(--color-bg),
 			0 0 0 8px var(--color-primary),

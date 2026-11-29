@@ -63,6 +63,9 @@ const pdbSearch =
 	'https://www.rcsb.org/search?request=' +
 	encodeURIComponent(JSON.stringify({ query: pdbQuery, return_type: 'entry' }));
 
+// The feeds that I follow, as addresses. The RSS feed lists them.
+export const follows: string[] = [];
+
 // My Bluesky account. It has no icon on the landing page. The blog reads the replies to a post from the Bluesky post
 // that shares it, the blog page lists what I post there, and the feed claims the account.
 export const bluesky: Link = {
