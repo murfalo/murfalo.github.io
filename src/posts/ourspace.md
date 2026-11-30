@@ -3,6 +3,7 @@ title: There's never been a better time to bring back MySpace
 date: 2026-11-30T12:17:00-05:00
 description: Let's take back control over our digital lives and expression.
 keywords: social media, RSS, MySpace, OurSpace, manifesto
+comments: https://bsky.app/profile/murfalo.bsky.social/post/3n3kc5xqyps2f
 ---
 
 The slopocalypse and its consequences have been a disaster for the human race.
