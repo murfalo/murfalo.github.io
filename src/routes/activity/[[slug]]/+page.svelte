@@ -240,12 +240,14 @@
 
 	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
 	   purple. */
-	/* On a phone the icons move nearer to each other, so they stay on one line. On a very narrow phone they wrap. */
 	.filter {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: 1rem min(1rem, 3vw);
+		flex: 1;
+		flex-wrap: nowrap;
+		justify-content: space-between;
+		align-items: center;
+		max-width: 21.5rem;
+		gap: 0.35rem;
 		margin-left: auto;
 	}
 	.filter a {
@@ -445,6 +447,54 @@
 			padding: 0.4em 0.9em;
 			border-bottom: 1px solid var(--color-primary-glow);
 			text-align: left;
+		}
+	}
+
+	/* Keep the breadcrumb and filter icons on one row on phones and narrow windows,
+	   letting .filter use the full remaining width so icons stay as large and airy as possible */
+	@media (max-width: 620px) {
+		.page {
+			padding-inline: clamp(0.75rem, 3vw, 1.25rem);
+		}
+		header {
+			flex-wrap: nowrap;
+			gap: clamp(0.3rem, 1.2vw, 0.55rem);
+			font-size: clamp(0.88rem, 2.3vw, 1rem);
+		}
+		header a {
+			gap: clamp(0.3rem, 1.2vw, 0.55rem);
+		}
+		header > a,
+		header > span {
+			white-space: nowrap;
+			flex: none;
+		}
+		.home img {
+			width: clamp(26px, 6.2vw, 32px);
+			height: clamp(26px, 6.2vw, 32px);
+		}
+		.feed svg {
+			width: clamp(16px, 3.8vw, 20px);
+			height: clamp(16px, 3.8vw, 20px);
+		}
+		.filter {
+			gap: 0.2rem;
+			min-width: 0;
+			max-width: none;
+			padding: 4px 2px;
+			margin: -4px -2px -4px clamp(0.4rem, 2.5vw, 1.25rem);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.filter::-webkit-scrollbar {
+			display: none;
+		}
+		.filter a {
+			flex: none;
+		}
+		.filter svg {
+			width: clamp(16px, 3.9vw, 20px);
+			height: clamp(16px, 3.9vw, 20px);
 		}
 	}
 </style>
