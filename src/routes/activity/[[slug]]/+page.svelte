@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { on } from 'svelte/events';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { backdrop } from '../../../lib/lava/gl';
-	import { activity, bluesky, media, socials, walled } from '../../../lib/links';
+	import { activity, blog, bluesky, media, socials, walled } from '../../../lib/links';
 	import Replies from '../../../lib/Replies.svelte';
 
 	let { data } = $props();
@@ -24,6 +24,7 @@
 			wanted = '';
 		}
 		only = data.sources.find((source) => name(source.label) === wanted)?.label;
+		void tick().then(() => document.getElementById('pre-filter')?.remove());
 	};
 	// The address can change in two ways: a move from a different page (a post, the landing page), or only the # part
 	afterNavigate(() => {
@@ -53,6 +54,7 @@
 	// On this page an icon filters and a word opens a site. A line above the list has the name of the chosen
 	// place, and the name opens my profile there. The posts are from here, so they have no profile.
 	const profile = $derived([...socials, ...media, bluesky].find((link) => link.label === only));
+	const selected = $derived(data.post ? blog.label : only);
 	const icons = $derived(new Map(data.sources.map((source) => [source.label, source.icon])));
 	const shown = $derived(data.list.filter((entry) => !only || entry.source === only));
 
@@ -74,7 +76,7 @@
 <div class="page">
 	<header>
 		<a class="home" href="/">
-			<img src="/img/murfalo.png" alt="" width="32" height="32" />
+			<img src="/img/murfalo.png" alt="" width="36" height="36" />
 			murfalo
 		</a>
 		/
@@ -92,15 +94,15 @@
 				<button
 					type="button"
 					class="filter-trigger"
-					class:active={Boolean(only)}
+					class:active={Boolean(selected)}
 					aria-haspopup="menu"
 					aria-expanded={filtersOpen}
 					aria-controls="source-filter-menu"
 					onclick={() => (filtersOpen = !filtersOpen)}
 				>
-					{#if only && icons.get(only)}
+					{#if selected && icons.get(selected)}
 						<svg class="trigger-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-							{@html icons.get(only)}
+							{@html icons.get(selected)}
 						</svg>
 					{:else}
 						<svg
@@ -115,7 +117,7 @@
 							<path d="M3.5 5.5h13M6 10h8M8.5 14.5h3" />
 						</svg>
 					{/if}
-					<span class="trigger-label">{only ?? 'All'}</span>
+					<span class="trigger-label">{selected ?? 'All'}</span>
 					<svg
 						class="trigger-caret"
 						viewBox="0 0 12 12"
@@ -134,7 +136,7 @@
 						<a
 							href="/activity/"
 							role="menuitem"
-							aria-current={!data.post && !only ? 'true' : undefined}
+							aria-current={!selected ? 'true' : undefined}
 							onclick={(event) => choose(event)}
 						>
 							<svg
@@ -154,7 +156,7 @@
 							<a
 								href="/activity/#{name(source.label)}"
 								role="menuitem"
-								aria-current={only === source.label ? 'true' : undefined}
+								aria-current={selected === source.label ? 'true' : undefined}
 								onclick={(event) => choose(event, source.label)}
 							>
 								<svg class="menu-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -165,18 +167,6 @@
 						{/each}
 					</div>
 				{/if}
-			</div>
-			<div class="filter">
-				{#each data.sources as source (source.label)}
-					<a
-						href="/activity/#{name(source.label)}"
-						aria-label={source.label}
-						aria-current={only === source.label ? 'true' : undefined}
-						onclick={(event) => choose(event, source.label)}
-					>
-						<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html source.icon}</svg>
-					</a>
-				{/each}
 			</div>
 		{/if}
 	</header>
@@ -204,7 +194,7 @@
 		{/key}
 		<ul class="posts">
 			{#each shown as entry (entry.url)}
-				<li>
+				<li data-source={name(entry.source)}>
 					<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={entry.source}>
 						{@html icons.get(entry.source)}
 					</svg>
@@ -251,16 +241,17 @@
 
 	header {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		align-items: center;
-		gap: 1rem 0.6rem;
+		gap: 0.55rem;
 		margin-bottom: 3.5rem;
+		font-size: 1.05rem;
 		color: var(--color-muted);
 	}
 	header a {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.55rem;
 		color: inherit;
 		text-decoration: none;
 		transition: color 0.2s ease;
@@ -302,8 +293,8 @@
 			0 0 12px var(--color-primary);
 	}
 	.feed svg {
-		width: 20px;
-		height: 20px;
+		width: 21px;
+		height: 21px;
 		fill: currentColor;
 	}
 
@@ -333,26 +324,25 @@
 		font-size: 0.8rem;
 	}
 
-	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
-	   purple. On phones it becomes a floating dropdown picker so the header stays full-size on one row. */
+	/* The filter dropdown in the header: chooses one source or all of them. */
 	.filter-pick {
-		display: none;
 		position: relative;
 		margin-left: auto;
+		flex: none;
 	}
 	.filter-trigger {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		height: 32px;
-		padding: 0 0.6rem;
+		gap: 0.45rem;
+		height: 36px;
+		padding: 0 0.72rem;
 		border: 1px solid hsl(258deg 90% 66% / 0.3);
 		border-radius: 10px;
 		background: rgb(14 12 20 / 0.78);
 		backdrop-filter: blur(10px);
 		color: var(--color-text);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: 0.94rem;
 		font-weight: 500;
 		line-height: 1.35;
 		cursor: pointer;
@@ -374,8 +364,8 @@
 		border-color: hsl(258deg 90% 66% / 0.55);
 	}
 	.trigger-icon {
-		width: 16px;
-		height: 16px;
+		width: 18px;
+		height: 18px;
 		fill: currentColor;
 		color: var(--color-muted);
 		flex: none;
@@ -390,8 +380,8 @@
 		white-space: nowrap;
 	}
 	.trigger-caret {
-		width: 11px;
-		height: 11px;
+		width: 12px;
+		height: 12px;
 		color: var(--color-muted);
 		flex: none;
 		transition: transform 0.15s ease;
@@ -411,8 +401,8 @@
 		top: calc(100% + 6px);
 		right: 0;
 		z-index: 30;
-		min-width: 11.5rem;
-		padding: 5px;
+		min-width: 12.5rem;
+		padding: 6px;
 		border: 1px solid hsl(258deg 90% 66% / 0.32);
 		border-radius: 14px;
 		background: rgb(18 15 26 / 0.96);
@@ -422,16 +412,16 @@
 			0 0 24px hsl(258deg 90% 66% / 0.14);
 		display: flex;
 		flex-direction: column;
-		gap: 1px;
+		gap: 2px;
 		animation: dropPop 0.14s ease-out;
 	}
 	.filter-menu a {
 		display: flex;
 		align-items: center;
-		gap: 0.65rem;
-		padding: 0.45rem 0.65rem;
+		gap: 0.7rem;
+		padding: 0.5rem 0.72rem;
 		border-radius: 9px;
-		font-size: 0.88rem;
+		font-size: 0.94rem;
 		font-weight: 500;
 		color: var(--color-text);
 		text-decoration: none;
@@ -452,8 +442,8 @@
 		font-weight: 600;
 	}
 	.menu-icon {
-		width: 17px;
-		height: 17px;
+		width: 18px;
+		height: 18px;
 		fill: currentColor;
 		color: var(--color-muted);
 		flex: none;
@@ -464,30 +454,6 @@
 	.filter-menu a:hover .menu-icon,
 	.filter-menu a[aria-current='true'] .menu-icon {
 		color: currentColor;
-	}
-	.filter {
-		display: flex;
-		flex: 1;
-		flex-wrap: nowrap;
-		justify-content: space-between;
-		align-items: center;
-		max-width: 21.5rem;
-		gap: 0.35rem;
-		margin-left: auto;
-	}
-	.filter a {
-		transition:
-			color 0.2s ease,
-			filter 0.2s ease;
-	}
-	.filter a[aria-current='true'] {
-		color: var(--color-primary);
-		filter: drop-shadow(0 0 6px var(--color-primary));
-	}
-	.filter svg {
-		width: 20px;
-		height: 20px;
-		fill: currentColor;
 	}
 
 	.posts {
@@ -672,20 +638,6 @@
 			padding: 0.4em 0.9em;
 			border-bottom: 1px solid var(--color-primary-glow);
 			text-align: left;
-		}
-	}
-
-	/* On phones and narrow windows, keep the header full-size on one row and swap the 10 icons for the picker */
-	@media (max-width: 620px) {
-		header {
-			flex-wrap: nowrap;
-		}
-		.filter-pick {
-			display: block;
-			flex: none;
-		}
-		.filter {
-			display: none;
 		}
 	}
 </style>
