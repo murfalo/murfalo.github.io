@@ -76,7 +76,7 @@
 <div class="page">
 	<header>
 		<a class="home" href="/">
-			<img src="/img/murfalo.png" alt="" width="36" height="36" />
+			<img src="/img/murfalo.webp" alt="" width="36" height="36" />
 			murfalo
 		</a>
 		/

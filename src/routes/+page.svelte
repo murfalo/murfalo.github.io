@@ -70,10 +70,11 @@
 	>
 		<img
 			class="avatar"
-			src="/img/murfalo.png"
+			src="/img/murfalo.webp"
 			alt="murfalo — dog in purple hoodie and sunglasses"
 			width="160"
 			height="160"
+			fetchpriority="high"
 			draggable="false"
 		/>
 	</a>
