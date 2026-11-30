@@ -14,6 +14,8 @@
 	// so navigating to a filter hash does not scroll the viewport down to the header icon.
 	const name = (label: string) => label.toLowerCase().replace(/\s+/g, '-');
 	let only = $state<string>();
+	let filtersOpen = $state(false);
+	let pickEl = $state<HTMLElement>();
 	const read = () => {
 		let wanted = '';
 		try {
@@ -24,13 +26,28 @@
 		only = data.sources.find((source) => name(source.label) === wanted)?.label;
 	};
 	// The address can change in two ways: a move from a different page (a post, the landing page), or only the # part
-	afterNavigate(read);
-	onMount(() => on(window, 'hashchange', read));
+	afterNavigate(() => {
+		read();
+		filtersOpen = false;
+	});
+	onMount(() => {
+		const offs = [
+			on(window, 'hashchange', read),
+			on(document, 'pointerdown', (event) => {
+				if (filtersOpen && pickEl && !pickEl.contains(event.target as Node)) filtersOpen = false;
+			}),
+			on(document, 'keydown', (event) => {
+				if (filtersOpen && event.key === 'Escape') filtersOpen = false;
+			})
+		];
+		return () => offs.forEach((off) => off());
+	});
 	// On the list, an icon turns its place on or off, with no move. On a post, the link goes to the list.
-	function choose(event: MouseEvent, label: string) {
+	function choose(event: MouseEvent, label?: string) {
+		filtersOpen = false;
 		if (data.post) return;
 		event.preventDefault();
-		only = only === label ? undefined : label;
+		only = !label || only === label ? undefined : label;
 		history.replaceState(history.state, '', only ? `#${name(only)}` : location.pathname);
 	}
 	// On this page an icon filters and a word opens a site. A line above the list has the name of the chosen
@@ -71,6 +88,84 @@
 			<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{@html activity.icon}</svg>
 		</a>
 		{#if data.sources.length}
+			<div class="filter-pick" class:open={filtersOpen} bind:this={pickEl}>
+				<button
+					type="button"
+					class="filter-trigger"
+					class:active={Boolean(only)}
+					aria-haspopup="menu"
+					aria-expanded={filtersOpen}
+					aria-controls="source-filter-menu"
+					onclick={() => (filtersOpen = !filtersOpen)}
+				>
+					{#if only && icons.get(only)}
+						<svg class="trigger-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+							{@html icons.get(only)}
+						</svg>
+					{:else}
+						<svg
+							class="trigger-icon stroke"
+							viewBox="0 0 20 20"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M3.5 5.5h13M6 10h8M8.5 14.5h3" />
+						</svg>
+					{/if}
+					<span class="trigger-label">{only ?? 'All'}</span>
+					<svg
+						class="trigger-caret"
+						viewBox="0 0 12 12"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M2.5 4.25 6 7.75l3.5-3.5" />
+					</svg>
+				</button>
+				{#if filtersOpen}
+					<div id="source-filter-menu" class="filter-menu" role="menu">
+						<a
+							href="/activity/"
+							role="menuitem"
+							aria-current={!data.post && !only ? 'true' : undefined}
+							onclick={(event) => choose(event)}
+						>
+							<svg
+								class="menu-icon stroke"
+								viewBox="0 0 20 20"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								aria-hidden="true"
+							>
+								<path d="M3.5 5.5h13M6 10h8M8.5 14.5h3" />
+							</svg>
+							<span>All</span>
+						</a>
+						{#each data.sources as source (source.label)}
+							<a
+								href="/activity/#{name(source.label)}"
+								role="menuitem"
+								aria-current={only === source.label ? 'true' : undefined}
+								onclick={(event) => choose(event, source.label)}
+							>
+								<svg class="menu-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+									{@html source.icon}
+								</svg>
+								<span>{source.label}</span>
+							</a>
+						{/each}
+					</div>
+				{/if}
+			</div>
 			<div class="filter">
 				{#each data.sources as source (source.label)}
 					<a
@@ -151,7 +246,7 @@
 		position: relative;
 		max-width: 42rem;
 		margin: 0 auto;
-		padding: 2rem 1.25rem 6rem;
+		padding: 2rem 1.5rem 6rem;
 	}
 
 	header {
@@ -239,7 +334,137 @@
 	}
 
 	/* The filter, in the header: one icon for each place that has an entry. Hover and the chosen place are
-	   purple. */
+	   purple. On phones it becomes a floating dropdown picker so the header stays full-size on one row. */
+	.filter-pick {
+		display: none;
+		position: relative;
+		margin-left: auto;
+	}
+	.filter-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		height: 32px;
+		padding: 0 0.6rem;
+		border: 1px solid hsl(258deg 90% 66% / 0.3);
+		border-radius: 10px;
+		background: rgb(14 12 20 / 0.78);
+		backdrop-filter: blur(10px);
+		color: var(--color-text);
+		font: inherit;
+		font-size: 0.85rem;
+		font-weight: 500;
+		line-height: 1.35;
+		cursor: pointer;
+		transition:
+			color 0.15s ease,
+			border-color 0.15s ease,
+			box-shadow 0.15s ease,
+			background-color 0.15s ease;
+	}
+	.filter-trigger:hover,
+	.filter-trigger:focus-visible,
+	.filter-pick.open .filter-trigger {
+		border-color: var(--color-primary);
+		box-shadow: 0 0 0 3px hsl(258deg 90% 66% / 0.2);
+		outline: none;
+	}
+	.filter-trigger.active {
+		color: hsl(258deg 90% 82%);
+		border-color: hsl(258deg 90% 66% / 0.55);
+	}
+	.trigger-icon {
+		width: 16px;
+		height: 16px;
+		fill: currentColor;
+		color: var(--color-muted);
+		flex: none;
+	}
+	.trigger-icon.stroke {
+		fill: none;
+	}
+	.filter-trigger.active .trigger-icon {
+		color: var(--color-primary);
+	}
+	.trigger-label {
+		white-space: nowrap;
+	}
+	.trigger-caret {
+		width: 11px;
+		height: 11px;
+		color: var(--color-muted);
+		flex: none;
+		transition: transform 0.15s ease;
+	}
+	.filter-pick.open .trigger-caret {
+		transform: rotate(180deg);
+		color: var(--color-primary);
+	}
+	@keyframes dropPop {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	.filter-menu {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		z-index: 30;
+		min-width: 11.5rem;
+		padding: 5px;
+		border: 1px solid hsl(258deg 90% 66% / 0.32);
+		border-radius: 14px;
+		background: rgb(18 15 26 / 0.96);
+		backdrop-filter: blur(14px);
+		box-shadow:
+			0 14px 36px rgb(0 0 0 / 0.55),
+			0 0 24px hsl(258deg 90% 66% / 0.14);
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		animation: dropPop 0.14s ease-out;
+	}
+	.filter-menu a {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		padding: 0.45rem 0.65rem;
+		border-radius: 9px;
+		font-size: 0.88rem;
+		font-weight: 500;
+		color: var(--color-text);
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			background-color 0.12s ease,
+			color 0.12s ease;
+	}
+	.filter-menu a:hover,
+	.filter-menu a:focus-visible {
+		background: hsl(258deg 90% 66% / 0.16);
+		color: hsl(258deg 90% 84%);
+		outline: none;
+	}
+	.filter-menu a[aria-current='true'] {
+		background: hsl(258deg 90% 66% / 0.14);
+		color: var(--color-primary);
+		font-weight: 600;
+	}
+	.menu-icon {
+		width: 17px;
+		height: 17px;
+		fill: currentColor;
+		color: var(--color-muted);
+		flex: none;
+	}
+	.menu-icon.stroke {
+		fill: none;
+	}
+	.filter-menu a:hover .menu-icon,
+	.filter-menu a[aria-current='true'] .menu-icon {
+		color: currentColor;
+	}
 	.filter {
 		display: flex;
 		flex: 1;
@@ -450,51 +675,17 @@
 		}
 	}
 
-	/* Keep the breadcrumb and filter icons on one row on phones and narrow windows,
-	   letting .filter use the full remaining width so icons stay as large and airy as possible */
+	/* On phones and narrow windows, keep the header full-size on one row and swap the 10 icons for the picker */
 	@media (max-width: 620px) {
-		.page {
-			padding-inline: clamp(0.75rem, 3vw, 1.25rem);
-		}
 		header {
 			flex-wrap: nowrap;
-			gap: clamp(0.3rem, 1.2vw, 0.55rem);
-			font-size: clamp(0.88rem, 2.3vw, 1rem);
 		}
-		header a {
-			gap: clamp(0.3rem, 1.2vw, 0.55rem);
-		}
-		header > a,
-		header > span {
-			white-space: nowrap;
+		.filter-pick {
+			display: block;
 			flex: none;
-		}
-		.home img {
-			width: clamp(26px, 6.2vw, 32px);
-			height: clamp(26px, 6.2vw, 32px);
-		}
-		.feed svg {
-			width: clamp(16px, 3.8vw, 20px);
-			height: clamp(16px, 3.8vw, 20px);
 		}
 		.filter {
-			gap: 0.2rem;
-			min-width: 0;
-			max-width: none;
-			padding: 4px 2px;
-			margin: -4px -2px -4px clamp(0.4rem, 2.5vw, 1.25rem);
-			overflow-x: auto;
-			scrollbar-width: none;
-		}
-		.filter::-webkit-scrollbar {
 			display: none;
-		}
-		.filter a {
-			flex: none;
-		}
-		.filter svg {
-			width: clamp(16px, 3.9vw, 20px);
-			height: clamp(16px, 3.9vw, 20px);
 		}
 	}
 </style>
