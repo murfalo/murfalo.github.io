@@ -63,8 +63,36 @@ const pdbSearch =
 	'https://www.rcsb.org/search?request=' +
 	encodeURIComponent(JSON.stringify({ query: pdbQuery, return_type: 'entry' }));
 
-// The feeds that I follow, as addresses. The RSS feed lists them.
-export const follows: string[] = [];
+// Murphy land feed: at build time, /rss.xml syncs <ourspace:following> and <ourspace:taste> from here.
+export const murphyLandFeed = 'https://ml.murfalo.com/rss.xml';
+
+// Fallback feeds that I follow if murphyLandFeed cannot be reached when the site builds.
+export const follows: string[] = [
+	'https://karpathy.bearblog.dev/feed/',
+	'https://www.youtube.com/feeds/videos.xml?channel_id=UCXUPKJO5MZQN11PqgIvyuvQ',
+	'https://scholar.google.com/citations?user=l8WuQJgAAAAJ',
+	'https://bsky.app/profile/karpathy.bsky.social/rss',
+	'https://www.oreilly.com/radar/feed/',
+	'https://bsky.app/profile/timoreilly.bsky.social/rss',
+	'https://simonwillison.net/atom/entries/',
+	'https://bsky.app/profile/simonwillison.net/rss',
+	'https://gwern.net/blog/index.md',
+	'https://thoughtforms.life/feed/',
+	'https://www.youtube.com/feeds/videos.xml?channel_id=UCNvsIonJdJ5E4EXMa65VYpA',
+	'https://bsky.app/profile/contrapoints.bsky.social/rss',
+	'https://scholar.google.com/citations?user=spPztUEAAAAJ',
+	'https://api.openalex.org/works?filter=author.id:A5022191527,type:article|preprint&sort=publication_date:desc&per-page=15',
+	'https://www.youtube.com/feeds/videos.xml?channel_id=UC2PA-AKmVpU6NKCGtZq_rKQ',
+	'https://hunterharris.substack.com/feed',
+	'https://audacity.substack.com/feed',
+	'https://bsky.app/profile/roxanegay.bsky.social/rss',
+	'https://www.youtube.com/feeds/videos.xml?channel_id=UC0biFgrMdkv1hFAFLVePODQ',
+	'https://bsky.app/profile/trixiemattel.bsky.social/rss',
+	'https://news.ycombinator.com/rss',
+	'https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/96c5c41e-0bc8-4661-b184-ae32006cd726/d623ef0b-3fee-4c26-b815-ae32006cd739/podcast.rss',
+	'https://bsky.app/profile/asapdiscovery.bsky.social/rss',
+	'https://bsky.app/profile/tressiemcphd.bsky.social/rss'
+];
 
 // My Bluesky account. It has no icon on the landing page. The blog reads the replies to a post from the Bluesky post
 // that shares it, the blog page lists what I post there, and the feed claims the account.

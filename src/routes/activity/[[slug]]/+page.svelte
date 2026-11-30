@@ -374,6 +374,26 @@
 		a:hover {
 			text-decoration-color: currentColor;
 		}
+		a.icon-link {
+			display: inline-flex;
+			align-items: center;
+			vertical-align: -0.18em;
+			text-decoration: none;
+			transition:
+				color 0.2s ease,
+				transform 0.2s ease;
+		}
+		a.icon-link:hover,
+		a.icon-link:focus-visible {
+			color: var(--color-primary);
+			transform: translateY(-1px);
+			outline: none;
+		}
+		a.icon-link svg {
+			width: 1.05em;
+			height: 1.05em;
+			fill: currentColor;
+		}
 		ul,
 		ol {
 			padding-left: 1.5em;

@@ -4,10 +4,10 @@
 // - ourspace:following: the address of a feed that I follow, one element for each
 // - ourspace:taste: what I like to see, in plain words, for an agent that sorts feeds for me (src/taste.md)
 // - comments (RSS 2.0): the thread where people reply to a post
-import { elsewhere } from '../../lib/elsewhere.server';
+import { elsewhere, ourspace } from '../../lib/elsewhere.server';
 import { blog, bluesky, follows, media, socials, walled } from '../../lib/links';
 import { posts } from '../../lib/posts.server';
-import taste from '../../taste.md?raw';
+import fallbackTaste from '../../taste.md?raw';
 
 export const prerender = true;
 
@@ -30,8 +30,9 @@ export async function GET({ url }) {
 		</item>`;
 		return { date: Date.parse(post.date), item };
 	});
+	const [entries, synced] = await Promise.all([elsewhere(), ourspace()]);
 	// An entry from a different site: the link goes there, and the category says which site it is
-	const remote = (await elsewhere()).map((entry) => ({
+	const remote = entries.map((entry) => ({
 		date: Date.parse(entry.date) || 0,
 		item: `
 		<item>${entry.title ? `\n\t\t\t<title>${escape(entry.title)}</title>` : ''}
@@ -48,7 +49,9 @@ export async function GET({ url }) {
 		.map((link) => link.href)
 		.concat(bluesky.href)
 		.map((href) => `\n\t\t<atom:link rel="me" href="${escape(href)}" />`);
-	const following = follows.map((feed) => `\n\t\t<ourspace:following>${escape(feed)}</ourspace:following>`);
+	const followList = synced?.following.length ? synced.following : follows;
+	const tasteText = synced?.taste || fallbackTaste.trim();
+	const following = followList.map((feed) => `\n\t\t<ourspace:following>${escape(feed)}</ourspace:following>`);
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:ourspace="https://github.com/murfalo/MurphyLand">
 	<channel>
@@ -57,7 +60,7 @@ export async function GET({ url }) {
 		<description>check out my cool stuff</description>
 		<language>en</language>
 		<atom:link href="${url.origin}/rss.xml" rel="self" type="application/rss+xml" />${identities.join('')}${following.join('')}
-		<ourspace:taste>${escape(taste.trim())}</ourspace:taste>${items.join('')}
+		<ourspace:taste>${escape(tasteText)}</ourspace:taste>${items.join('')}
 	</channel>
 </rss>
 `;

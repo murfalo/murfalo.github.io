@@ -2,7 +2,7 @@
 // structures in the PDB. The site reads them when it builds (and in `vp dev`), so a new build brings in the new
 // entries. The sites that a build cannot read (AOTY, StoryGraph, Google Scholar) come from the stored copy in
 // snapshot.json.
-import { bluesky, media, pdbQuery, socials, type Link } from './links';
+import { bluesky, media, murphyLandFeed, pdbQuery, socials, type Link } from './links';
 import { snapshot } from './snapshot';
 
 export interface Entry {
@@ -100,4 +100,35 @@ export function elsewhere() {
 		cache = { at: Date.now(), entries: lists.then((all) => [...all.flat(), ...snapshot]) };
 	}
 	return cache.entries;
+}
+
+export interface OurSpaceMeta {
+	following: string[];
+	taste: string;
+}
+
+let ourspaceCache: { at: number; meta: Promise<OurSpaceMeta | null> } | undefined;
+
+/** Reads <ourspace:following> and <ourspace:taste> from Murphy land's feed. Returns null if unreachable. */
+export function ourspace(): Promise<OurSpaceMeta | null> {
+	if (!ourspaceCache || Date.now() - ourspaceCache.at > FRESH_MS) {
+		const meta = (async () => {
+			try {
+				const response = await fetch(murphyLandFeed, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+				const xml = await response.text();
+				const matches = [...xml.matchAll(/<ourspace:following(?:\s[^>]*)?>([\s\S]*?)<\/ourspace:following>/g)];
+				const following = [
+					...new Set(matches.map((match) => plain(match[1])).filter((url) => /^https?:\/\//.test(url)))
+				];
+				const taste = plain(field(xml, 'ourspace:taste'));
+				return { following, taste };
+			} catch (error) {
+				console.warn(`Could not read ${murphyLandFeed}: ${error}`);
+				return null;
+			}
+		})();
+		ourspaceCache = { at: Date.now(), meta };
+	}
+	return ourspaceCache.meta;
 }
