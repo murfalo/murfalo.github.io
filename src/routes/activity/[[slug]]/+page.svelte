@@ -39,12 +39,12 @@
 	const icons = $derived(new Map(data.sources.map((source) => [source.label, source.icon])));
 	const shown = $derived(data.list.filter((entry) => !only || entry.source === only));
 
-	// The day in UTC: a post date has no time, and it must not show as the day before
+	// The day in UTC: slice the YYYY-MM-DD prefix when present so an evening offset timestamp keeps its calendar day.
 	// An entry with only a year shows the year, and one with a year and a month shows those.
 	const day = (date: string) =>
 		/^\d{4}$/.test(date)
 			? date
-			: new Date(date).toLocaleDateString(
+			: new Date(/^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : date).toLocaleDateString(
 					'en-US',
 					/^\d{4}-\d{2}$/.test(date)
 						? { month: 'short', year: 'numeric', timeZone: 'UTC' }

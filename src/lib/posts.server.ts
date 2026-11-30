@@ -37,8 +37,9 @@ function parse(path: string, source: string): Post {
 		.filter(Boolean);
 	check(title && description, 'the front matter needs a title and a description');
 	check(
-		/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)),
-		'the front matter needs a date like 2026-01-31'
+		/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2}))?$/.test(date) &&
+			!Number.isNaN(Date.parse(date)),
+		'the front matter needs a date like 2026-01-31 or 2026-01-31T12:00:00-05:00'
 	);
 	check(!comments || /^https?:\/\/\S+$/.test(comments), 'comments is an http(s) URL');
 	const html = marked.parse(match[2], { async: false });
@@ -50,4 +51,4 @@ const sources = import.meta.glob<string>('/src/posts/*.md', { query: '?raw', imp
 /** The posts, newest first. */
 export const posts = Object.entries(sources)
 	.map(([path, source]) => parse(path, source))
-	.sort((a, b) => b.date.localeCompare(a.date));
+	.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));

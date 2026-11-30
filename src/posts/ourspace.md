@@ -1,6 +1,6 @@
 ---
 title: There's never been a better time to bring back MySpace
-date: 2026-11-30
+date: 2026-11-30T12:17:00-05:00
 description: Let's take back control over our digital lives and expression.
 keywords: social media, RSS, MySpace, OurSpace, manifesto
 ---
