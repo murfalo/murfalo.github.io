@@ -193,7 +193,7 @@
 			{/if}
 		{/key}
 		<ul class="posts">
-			{#each shown as entry (entry.url)}
+			{#each shown as entry (entry.id)}
 				<li data-source={name(entry.source)}>
 					<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={entry.source}>
 						{@html icons.get(entry.source)}

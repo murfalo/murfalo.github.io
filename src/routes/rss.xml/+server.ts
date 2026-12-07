@@ -4,7 +4,7 @@
 // - ourspace:following: the address of a feed that I follow, one element for each
 // - ourspace:taste: what I like to see, in plain words, for an agent that sorts feeds for me (src/taste.md)
 // - comments (RSS 2.0): the thread where people reply to a post
-import { elsewhere, ourspace } from '../../lib/elsewhere.server';
+import { elsewhere, ourspace, uniqueIds } from '../../lib/elsewhere.server';
 import { blog, bluesky, follows, media, socials, walled } from '../../lib/links';
 import { posts } from '../../lib/posts.server';
 import fallbackTaste from '../../taste.md?raw';
@@ -14,8 +14,9 @@ export const prerender = true;
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function GET({ url }) {
+	const nextId = uniqueIds();
 	const local = posts.map((post) => {
-		const link = `${url.origin}/activity/${post.slug}/`;
+		const link = nextId(`${url.origin}/activity/${post.slug}/`);
 		// Feed readers show the post away from the site, so its links to the site must be absolute
 		const html = post.html.replace(/(href|src)="\//g, `$1="${url.origin}/`);
 		const item = `
@@ -32,17 +33,21 @@ export async function GET({ url }) {
 	});
 	const [entries, synced] = await Promise.all([elsewhere(), ourspace()]);
 	// An entry from a different site: the link goes there, and the category says which site it is
-	const remote = entries.map((entry) => ({
-		date: Date.parse(entry.date) || 0,
-		item: `
+	const remote = entries.map((entry) => {
+		const guid = nextId(entry.id || entry.url);
+		const permalink = guid === entry.url && /^https?:\/\//.test(guid);
+		return {
+			date: Date.parse(entry.date) || 0,
+			item: `
 		<item>${entry.title ? `\n\t\t\t<title>${escape(entry.title)}</title>` : ''}
 			<link>${escape(entry.url)}</link>
-			<guid>${escape(entry.url)}</guid>
+			<guid${permalink ? '' : ' isPermaLink="false"'}>${escape(guid)}</guid>
 			${entry.date ? `<pubDate>${new Date(entry.date).toUTCString()}</pubDate>` : '<!-- no date -->'}
 			<category>${escape(entry.source)}</category>
 			<description>${escape(entry.text || entry.title)}</description>
 		</item>`
-	}));
+		};
+	});
 	const items = [...local, ...remote].sort((a, b) => b.date - a.date).map(({ item }) => item);
 	const identities = [...socials, ...walled, ...media]
 		.filter((link) => link.me)

@@ -6,11 +6,23 @@ import { bluesky, media, murphyLandFeed, pdbQuery, socials, type Link } from './
 import { snapshot } from './snapshot';
 
 export interface Entry {
+	id?: string; // unique feed identifier (<id> or <guid>), when distinct from url
 	source: string; // the name of the account, for example "GitHub"
 	title: string;
 	text: string; // plain text
 	url: string;
 	date: string; // ISO 8601. Only the year or the year and month (2026-09) when that is all that the site gives; empty for none.
+}
+
+/** Returns a function that turns each entry id into a unique string, adding #1, #2, … on collisions. */
+export function uniqueIds() {
+	const seen = new Set<string>();
+	return (base: string) => {
+		let key = base;
+		for (let n = 1; seen.has(key); n++) key = `${base}#${n}`;
+		seen.add(key);
+		return key;
+	};
 }
 
 const PER_SOURCE = 30;
@@ -34,21 +46,34 @@ function plain(markup = '') {
 // feeds that a machine wrote; it is not a general XML parser.
 const field = (xml: string, name: string) => new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)?.[1];
 
+export function parseFeed(xml: string, source: string): Entry[] {
+	const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) ?? [];
+	return blocks.slice(0, PER_SOURCE).flatMap((block) => {
+		// RSS has the link as text. Atom has it in an href.
+		const url = plain(field(block, 'link')) || plain(/<link\s[^>]*href="([^"]*)"/.exec(block)?.[1]);
+		const date = Date.parse(plain(field(block, 'pubDate') ?? field(block, 'published') ?? field(block, 'updated')));
+		if (!/^https?:\/\//.test(url) || Number.isNaN(date)) return [];
+		const id = plain(field(block, 'id')) || plain(field(block, 'guid'));
+		const title = plain(plain(field(block, 'title')));
+		const text = plain(plain(field(block, 'description') ?? field(block, 'summary')));
+		return [
+			{
+				...(id && id !== url ? { id } : {}),
+				source,
+				title,
+				text,
+				url,
+				date: new Date(date).toISOString()
+			}
+		];
+	});
+}
+
 async function read(link: Link): Promise<Entry[]> {
 	try {
 		const response = await fetch(link.feed!, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 		if (!response.ok) throw new Error(`HTTP ${response.status}`);
-		const xml = await response.text();
-		const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) ?? [];
-		return blocks.slice(0, PER_SOURCE).flatMap((block) => {
-			// RSS has the link as text. Atom has it in an href.
-			const url = plain(field(block, 'link')) || plain(/<link\s[^>]*href="([^"]*)"/.exec(block)?.[1]);
-			const date = Date.parse(plain(field(block, 'pubDate') ?? field(block, 'published') ?? field(block, 'updated')));
-			if (!/^https?:\/\//.test(url) || Number.isNaN(date)) return [];
-			const title = plain(plain(field(block, 'title')));
-			const text = plain(plain(field(block, 'description') ?? field(block, 'summary')));
-			return [{ source: link.label, title, text, url, date: new Date(date).toISOString() }];
-		});
+		return parseFeed(await response.text(), link.label);
 	} catch (error) {
 		// The page builds without this account, and the build log says why
 		console.warn(`Could not read ${link.feed}: ${error}`);
